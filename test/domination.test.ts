@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { dist } from '../src/core/math'
 import { Match } from '../src/game/match'
+import { selectSector } from '../src/game/deployment'
+import { InputBuffer } from '../server/input'
 import { at, bases, dock } from '../src/game/dock'
 import { scoreboard, spawnSite } from '../src/game/domination'
 import { fire, hurt, visible } from '../src/game/combat'
@@ -72,7 +74,7 @@ test('Un objetivo en disputa congela la captura y la puntuación. Hay que neutra
   assert.equal(p.owner, 2)
   assert.equal(b.captures, 1)
 })
-test('Sin fuego aliado. Reaparición a los 3 s con protección cancelable y sin acabar la ronda', () => {
+test('Sin fuego aliado. Reaparición a los 5 s con protección cancelable y sin acabar la ronda', () => {
   const m = setup(),
     [a, b, c] = m.actors
   hurt(m, a, 999, b)
@@ -84,7 +86,7 @@ test('Sin fuego aliado. Reaparición a los 3 s con protección cancelable y sin 
   hurt(m, a, 999, b)
   assert.equal(a.deaths, 1)
   assert.equal(m.alive, 3)
-  ticks(m, 179)
+  ticks(m, 299)
   assert.equal(a.hp, 0)
   assert.equal(snapshot(m, 0, [], 0).finished, false)
   ticks(m, 1)
@@ -197,10 +199,139 @@ test('Una desconexión reserva la plaza sin capturar ni reaparecer hasta que se 
   assert.equal(m.dom!.points[1].progress, 0)
   assert.equal(a.captures, 0)
   hurt(m, a, 1000)
-  ticks(m, 190)
+  ticks(m, 310)
   assert.equal(a.hp, 0)
   a.disconnected = false
   ticks(m, 1)
   assert.equal(a.hp, 100)
   assert.equal(a.team, 1)
+})
+
+test('Cuatro accesos practicables en cada nave y objetivos fuera del eje central', () => {
+  const m = setup()
+  for (const p of bases) assert.ok(Math.abs(p.y - dock.y - dock.h / 2) > 200)
+  for (const p of [bases[0], bases[2]]) {
+    for (const [dx, dy] of [
+      [212, 0],
+      [-212, 0],
+      [0, 200],
+      [0, -200],
+    ]) {
+      assert.ok(m.map.ray(p, { x: p.x + dx, y: p.y + dy }, 14) > 1)
+    }
+  }
+})
+
+test('Solo se puede elegir una bandera propia estable, la base o el modo automático durante la baja actual', () => {
+  for (const id of [0, 1, 2, 3]) {
+    const m = setup(),
+      a = m.player,
+      d = m.dom!
+    assert.ok(!selectSector(m, a, 0, 0))
+    hurt(m, a, 1000)
+    assert.ok(!selectSector(m, a, 0, a.deaths + 1))
+    assert.ok(!selectSector(m, a, 4, a.deaths))
+    const p = d.points[Math.max(id - 1, 0)]
+    assert.ok(!selectSector(m, a, 1, a.deaths))
+    p.owner = 2
+    assert.ok(!selectSector(m, a, id || 1, a.deaths))
+    p.owner = 1
+    p.contested = true
+    assert.ok(!selectSector(m, a, id || 1, a.deaths))
+    p.contested = false
+    p.claim = 2
+    assert.ok(!selectSector(m, a, id || 1, a.deaths))
+    p.claim = 0
+    assert.ok(selectSector(m, a, -1, a.deaths))
+    assert.ok(selectSector(m, a, id, a.deaths))
+    ticks(m, 300)
+    assert.equal(a.hp, 100)
+    assert.equal(a.spawnSector, id)
+    assert.equal(a.preference, -1)
+    if (id) assert.ok(dist(a, p) >= 197 && dist(a, p) <= 308)
+    else assert.ok(a.x < dock.x + 200)
+  }
+})
+
+test('Si el enemigo entra justo cuando termina la espera, se cancela el destino y se busca otra bandera', () => {
+  const m = setup(),
+    [a, b] = m.actors,
+    d = m.dom!
+  d.points[0].owner = d.points[1].owner = 1
+  hurt(m, a, 1000)
+  assert.ok(selectSector(m, a, 1, a.deaths))
+  ticks(m, 299)
+  Object.assign(b, bases[0])
+  ticks(m, 1)
+  assert.equal(d.points[0].claim, 2)
+  assert.equal(a.spawnSector, 2)
+  assert.equal(a.hp, 100)
+})
+
+test('El peligro reciente se disipa y el enjambre bloquea la reaparición adelantada', () => {
+  const m = setup(),
+    [a, b] = m.actors,
+    p = m.dom!.points[0]
+  p.owner = 1
+  hurt(m, a, 1000)
+  assert.ok(selectSector(m, a, 1, a.deaths))
+  const deployment = m.deployment!
+  for (let x = -330; x <= 330; x += 88)
+    for (let y = -330; y <= 330; y += 88) deployment.heat.mark({ x: p.x + x, y: p.y + y }, m.time, 12)
+  assert.equal(deployment.choose(m, a).sector, 0)
+  m.time += 50
+  assert.equal(deployment.choose(m, a).sector, 1)
+  m.strikes.push({
+    ...bases[0],
+    kind: 6,
+    angle: 0,
+    owner: b,
+    age: -1,
+    start: bases[2],
+    delay: 0,
+    count: 0,
+  })
+  assert.equal(deployment.choose(m, a).sector, 0)
+})
+
+test('El cliente pide un sector sin coordenadas y solo recibe radar aliado durante la espera', () => {
+  const buffer = new InputBuffer(),
+    request = { type: 'sector', seq: 1, sector: 2, death: 1 }
+  for (const bad of [
+    { x: 777 },
+    { sector: 4 },
+    { sector: -2 },
+    { sector: 1.1 },
+    { death: 0 },
+    { death: '1' },
+    { team: 1 },
+  ]) {
+    assert.equal(buffer.read({ ...request, ...bad }, 0), false)
+  }
+  assert.ok(buffer.read(request, 0))
+  assert.ok(!buffer.read(request, 0))
+  assert.deepEqual(buffer.take(1).choice, { sector: 2, death: 1 })
+  assert.equal(buffer.take(2).choice, undefined)
+  const m = setup(),
+    [a, b] = m.actors
+  m.seats[0].uav = 10
+  Object.assign(b, { x: a.x + 50, y: a.y })
+  fire(m, b)
+  hurt(m, a, 1000)
+  m.strikes.push({
+    x: a.x,
+    y: a.y,
+    kind: 0,
+    angle: 0,
+    owner: b,
+    age: -0.5,
+    start: bases[2],
+    delay: 0,
+    count: 0,
+  })
+  const frame = snapshot(m, 0, m.events, 1)
+  assert.equal(frame.radar.length, 1)
+  assert.equal(frame.radar[0][2], 2)
+  assert.equal(frame.actors.length + frame.shots.length + frame.strikes.length + frame.events.length, 0)
+  assert.doesNotMatch(JSON.stringify(frame), /"heat"|"objective"|"orderUntil"/)
 })

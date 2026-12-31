@@ -1,8 +1,9 @@
-import { dist, dist2, xy, angle, offset } from '../core/math'
-import { at, bases, dock, radius } from './dock'
+import { dist, dist2, xy, angle, offset, TAU } from '../core/math'
+import { at, bases, dock, radius, sectors } from './dock'
 import type { Match } from './match'
 import type { Actor } from './model'
-import { weapon, STEP, gear } from './rules'
+import { respawnDelay, sectorOpen } from './deployment'
+import { weapon, STEP } from './rules'
 
 export const teams = ['Neutral', 'Marea', 'Ascua']
 export const sameTeam = (a: Actor, b: Actor) => !!a.team && a.team === b.team
@@ -41,44 +42,20 @@ export function createDomination(limit = 150, duration = 300) {
   }
 }
 export type Domination = ReturnType<typeof createDomination>
-const candidates = [1, 2].map((team) =>
-  [70, 134, 188].flatMap((x) =>
-    [120, 184, 248, 306, 390, 474, 542, 610, 676, 762, 846, 904, 968, 1032].map((y) =>
-      at(team === 1 ? x : dock.w - x, y),
-    ),
-  ),
-)
 export function spawnSite(m: Match, a: Actor) {
-  const enemies = m.actors.filter((b) => b !== a && b.hp && !sameTeam(a, b))
-  const allies = m.actors.filter((b) => b !== a && b.hp && sameTeam(a, b))
-  let best = -Infinity,
-    choice = candidates[a.team - 1][0]
-  for (const p of candidates[a.team - 1]) {
-    if (m.map.block(p, 18)) continue
-    let value = m.rng(0, 52) - Math.abs(p.y - bases[1].y) * 0.04
-    for (const b of allies) {
-      const d = dist(p, b)
-      if (d < 42) value -= 100000
-      else if (d < 100) value -= 120 - d
-    }
-    for (const enemy of enemies) {
-      const d = dist(p, enemy)
-      if (d < 280) value -= 8000 + (280 - d) * 10
-      if (d < 960 && m.map.ray(enemy, p) > 1) value -= 2400 + (960 - d)
-      if (d < 440) value -= 440 - d
-    }
-    for (const s of m.strikes)
-      if (!sameTeam(a, s.owner) && s.kind !== 2 && dist(p, s) < gear[s.kind].r + 95) value -= 5000
-    if (value > best) {
-      best = value
-      choice = p
-    }
-  }
-  return choice
+  const { x, y } = m.deployment!.choose(m, a)
+  return { x, y }
 }
 export function deploy(m: Match, a: Actor) {
-  const p = spawnSite(m, a)
-  Object.assign(a, p, {
+  const { x, y, sector } = m.deployment!.choose(m, a)
+  const rerouted = a.preference >= 0 && a.preference !== sector
+  Object.assign(a, {
+    x,
+    y,
+    spawnSector: sector,
+    preference: -1,
+    objective: -1,
+    orderUntil: 0,
     hp: 100,
     armor: 25,
     med: 1,
@@ -114,13 +91,19 @@ export function deploy(m: Match, a: Actor) {
     seat.releaseFire = a.deaths > 0
     seat.exhausted = false
     seat.shopping = false
-    m.note(a.deaths ? 'De vuelta · ' + teams[a.team] : 'Captura y defiende A, B y C', a)
+    m.note(
+      a.deaths
+        ? (rerouted ? 'Desvío seguro · ' : 'Despliegue · ') + sectors[sector]
+        : 'Captura y defiende A, B y C',
+      a,
+    )
   }
 }
 export function eliminated(m: Match, a: Actor, by?: Actor) {
   a.deaths++
   a.streak = 0
-  a.respawnAt = m.time + 3
+  a.respawnAt = m.time + respawnDelay
+  if (!a.left) m.deployment!.heat.mark(a, m.time, 2.8)
   a.speed = 0
   if (a.human) m.seats[a.id].selected = -1
   if (by && by !== a) {
@@ -130,12 +113,6 @@ export function eliminated(m: Match, a: Actor, by?: Actor) {
 }
 export function advance(m: Match) {
   const d = m.dom!
-  for (const a of m.actors) {
-    if (!a.hp && !a.left && !a.disconnected && m.time + 1e-7 >= a.respawnAt) {
-      deploy(m, a)
-      m.alive++
-    }
-  }
   for (const p of d.points) {
     const inside = m.actors.filter((a) => a.hp && !a.disconnected && dist2(a, p) <= radius ** 2)
     for (const a of inside) a.safeUntil = 0
@@ -166,6 +143,16 @@ export function advance(m: Match) {
       }
     }
   }
+  // Primero se resuelve el control de este mismo paso. Una bandera perdida
+  // mientras corre el reloj jamás puede generar una oleada enemiga.
+  for (const a of m.actors) {
+    if (a.hp || a.left) continue
+    if (!sectorOpen(m, a.team, a.preference)) a.preference = -1
+    if (!a.disconnected && m.time + 1e-7 >= a.respawnAt) {
+      deploy(m, a)
+      m.alive++
+    }
+  }
   d.remaining = Math.max(0, d.duration - m.time)
   if (m.time + 1e-7 >= (d.pulses + 1) * 2) {
     d.pulses++
@@ -191,39 +178,66 @@ export function advance(m: Match) {
     }
   }
 }
-// Cada escuadra asigna defensores y atacantes. Un punto disputado requiere refuerzo.
-// Los bots recorren las mismas rutas transitables que los jugadores.
+// Las parejas abren rutas diferentes. Una orden corta evita que un cambio de
+// propietario o de distancia haga oscilar a toda la escuadra entre dos banderas.
 export function playObjective(m: Match, a: Actor) {
-  const { points } = m.dom!
-  const lane = Math.floor(a.id / 2)
-  const home = a.team === 1 ? 0 : 2
-  let best = -Infinity,
-    destination = points[home]
-  for (const [i, p] of points.entries()) {
-    const preferred = [1, home, 1, 2 - home, home, 2 - home][lane % 6]
-    const reward =
-      (p.owner === a.team ? -2 : 1) +
-      (p.contested || (p.claim && p.claim !== a.team) ? 1.4 : 0) +
-      (preferred === i ? 2.8 : 0) -
-      dist(a, p) / 650
-    if (reward > best) {
-      best = reward
-      destination = p
+  const d = m.dom!,
+    home = a.team === 1 ? 0 : 2,
+    lane = Math.floor(a.id / 2)
+  const allies = m.actors.filter((b) => b !== a && b.hp && sameTeam(a, b))
+  const flank = lane % 4 === 3 || (lane % 4 === 2 && allies.length < 4)
+  const preferred = [1, home, 1, 2 - home, home, 2 - home][lane % 6]
+  let id = a.objective
+  if (
+    id < 0 ||
+    m.time >= a.orderUntil ||
+    (d.points[id].owner === a.team && !d.points[id].contested && lane % 6 !== 1 && a.goal)
+  ) {
+    let best = -Infinity
+    for (const [i, p] of d.points.entries()) {
+      const held = p.owner === a.team
+      const threat = p.contested || (p.claim !== 0 && p.claim !== a.team)
+      const defenders = allies.filter((b) => b.objective === i || dist2(b, p) < 150 ** 2).length
+      const guard = held && i === home && lane % 6 === 1 && m.options.count >= 10
+      const value =
+        (held ? -1.3 : 1) +
+        (guard ? 3.6 : 0) +
+        (threat ? 2.4 : 0) +
+        (preferred === i ? (m.time < 7 ? 5 : 1.9) : 0) -
+        dist(a, p) / 840 -
+        Math.max(0, defenders - 1) * 0.78 +
+        (id === i ? 0.52 : 0)
+      if (value > best) {
+        best = value
+        id = i
+      }
     }
+    if (a.objective !== id) {
+      a.path = []
+      a.goal = undefined
+    }
+    a.objective = id
+    a.orderUntil = m.time + m.rng(1.6, 2.9)
   }
-  const p = destination,
+  const p = d.points[id],
     near = dist(a, p)
-  if (near < radius * 0.77) {
+  if (near < radius * 0.76) {
     a.path = []
     a.pace = 0
     a.goal = undefined
     if (!a.target) a.angle = a.dir = angle(a, xy(bases[1].x + (a.team === 1 ? 640 : -640), bases[1].y))
     return
   }
-  if (!a.goal || dist(a.goal, p) > radius || !a.path.length || a.stuck > 0.4) {
-    const q = offset(p, m.rng(12, 48), m.rng(0, 6.28))
+  if (!a.goal || !a.path.length || a.stuck > 0.45) {
+    const q = offset(p, m.rng(10, 54), m.rng(0, TAU))
+    const first = !a.goal
     a.goal = q
-    a.path = m.nav.route(a, q)
+    // Los flanqueadores se aproximan por el callejón norte o el sur de las vías.
+    if (first && flank && near > 550) {
+      const via =
+        id === 1 ? at(a.x < dock.x + dock.w / 2 ? 903 : dock.w - 903, 1260) : xy(p.x, dock.y + 235)
+      a.path = [...m.nav.route(via, q), ...m.nav.route(a, via)]
+    } else a.path = m.nav.route(a, q)
     a.stuck = 0
   }
   a.pace = 152 + a.skill * 8

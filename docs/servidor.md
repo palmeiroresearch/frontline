@@ -1,4 +1,4 @@
-# Frontline 7.5 · Servidor dedicado
+# Frontline 7.6 · Servidor dedicado
 
 El servidor aloja una sala privada por proceso y una ronda a la vez. Incluye la página del juego. Sirve para partidas informales entre amigos. Los servidores privados no conceden clasificación competitiva.
 
@@ -24,9 +24,13 @@ Ejecuta por ejemplo `node frontline.cjs tres-con-bots.json`. El anfitrión cuent
 
 ## Frente táctico · Dominación
 
-Ejecuta `node frontline.cjs dominacion.json` para iniciar Dársena 09. Actualiza los clientes y el servidor juntos al protocolo 2. Las configuraciones anteriores siguen abriendo Battle Royale. Los resultados previos de SQLite se conservan y se identifican como Battle Royale automáticamente.
+Ejecuta `node frontline.cjs dominacion.json` para iniciar Dársena 09. Actualiza los clientes y el servidor juntos al protocolo 3. Los clientes 7.5 y este servidor son incompatibles. Los perfiles sin campo `mode` siguen abriendo Battle Royale. Los resultados previos de SQLite se conservan y se identifican como Battle Royale automáticamente.
 
-El servidor alterna entre Marea y Ascua al asignar las plazas. Los bots rellenan al final si están activados. Para equipos del mismo tamaño usa cupo par y relleno, o espera a un número par de jugadores. Cada objetivo sin disputa suma un punto cada 2 s. De forma predeterminada gana quien llega a 150 o lleva ventaja a los 300 s. Se admite el empate. Hay reaparición en 3 s, protección inicial y bloqueo del fuego aliado. En una sala sin bots, abandonar todo un equipo concede la victoria al otro.
+El servidor alterna entre Marea y Ascua al asignar las plazas. Los bots rellenan al final si están activados. Para equipos del mismo tamaño usa cupo par y relleno, o espera a un número par de jugadores. Cada objetivo sin disputa suma un punto cada 2 s. De forma predeterminada gana quien llega a 150 o lleva ventaja a los 300 s. Se admite el empate. Hay reaparición en 5 s, protección inicial y bloqueo del fuego aliado. En una sala sin bots, abandonar todo un equipo concede la victoria al otro.
+
+En la pantalla de redespliegue puedes elegir A, B, C, base o automático (teclas 1, 2, 3, 4 y 0). El servidor acepta la solicitud de sector solo durante la baja que le corresponde al jugador. La orden incluye el número de baja y una secuencia creciente. El servidor calcula las coordenadas y vuelve a comprobar el control de la bandera al terminar la cuenta atrás.
+
+Las posiciones adelantadas requieren una bandera propia estable. Se descartan los lugares con rivales a menos de 280 unidades, línea de tiro enemiga directa a menos de 960, fuego reciente intenso o peligro de impacto. Se valoran las coberturas, las vías de salida y la posición de los compañeros. Si la zona elegida queda bloqueada se busca otra. La base siempre ofrece una última opción, incluso bajo asedio. Durante la espera el radar solo muestra aliados. El mapa de peligro y las posiciones candidatas se mantienen en la simulación del servidor.
 
 Los resultados oficiales de la sala proceden de la simulación del servidor. La tabla de la ronda muestra bajas, muertes, capturas, defensas y puntuación personal. Los totales se consultan por modo y por servidor. El cliente recibe las posiciones aliadas del radar y los contactos enemigos permitidos. El marcador funciona sin exponer las coordenadas de rivales ocultos.
 
@@ -85,4 +89,4 @@ El cliente envía movimiento, puntería, acciones y solicitudes de compra. El se
 
 Con Node.js 24 ejecuta `npm ci`, `npm run build` y `npm run server`. El código de desarrollo lee `server/config.json`. Para usar un archivo propio ejecuta `npx tsx server/index.ts server/local.json`. Genera la carpeta de distribución con `npm run server:build`. Distribuye solo los archivos de programa, ejemplo, licencias y cliente. Guarda las bases de datos y claves fuera del paquete.
 
-Ejecuta `npm test` para las pruebas del motor, protocolo y salas. Después de compilar, `npm run test:online` abre dos clientes Chromium, comprueba disparos independientes, salida, victoria y separación del historial. La prueba `npm run test:teams` comprueba el resultado compartido y la clasificación de Dominación con dos clientes y diez bots. Las conexiones de prueba locales no miden la latencia de Internet.
+Ejecuta `npm test` para las pruebas del motor, protocolo y salas. Después de compilar, `npm run test:online` abre dos clientes Chromium, comprueba disparos independientes, salida, victoria y separación del historial. La prueba `npm run test:teams` comprueba la elección de sector, el resultado compartido y la clasificación de Dominación con dos clientes y diez bots. Las conexiones de prueba locales no miden la latencia de Internet.

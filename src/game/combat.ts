@@ -27,6 +27,7 @@ export function fire(m: Match, a: Actor, focused = false) {
   w.cool = g.interval
   a.safeUntil = 0
   a.shotAt = m.time
+  m.deployment?.heat.mark(a, m.time, 0.35)
   const spread =
     g.spread * (focused ? 0.48 : 1) * (a.speed > 165 ? 1.7 : 1) +
     (!a.human ? [0.23, 0.137, 0.083, 0.041][a.skill] : 0)

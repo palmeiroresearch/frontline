@@ -125,6 +125,9 @@ export class Connection {
     if (!this.ended && this.ws.readyState === WebSocket.OPEN)
       this.ws.send(JSON.stringify({ ...fields, seq: ++this.seq }))
   }
+  sector(sector: number, death: number) {
+    this.send({ type: 'sector', sector, death })
+  }
   buy(item: number) {
     this.send({ type: 'buy', item })
   }
@@ -168,6 +171,8 @@ export class Connection {
     this.flow.clear()
     if (
       prior &&
+      prior.self.hp > 0 &&
+      p.hp > 0 &&
       !f.finished &&
       prior.self.flight === p.flight &&
       Math.hypot(old.x - p.x, old.y - p.y) < 110

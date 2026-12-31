@@ -212,7 +212,7 @@ function configure() {
         ) +
         select('goal', 'Meta de puntos', [75, 150, 200], ['75', '150', '200'], prefs.scoreLimit) +
         select('skill', 'Nivel de los bots', [0, 1, 2, 3], difficulties, prefs.skill) +
-        '<p>Entra en los círculos A, B y C para capturarlos. Cada punto controlado suma 1 cada 2 s. Si hay rivales dentro, la disputa detiene la puntuación.</p><p>Reapareces en 3 s. Atacar o entrar en un objetivo cancela la protección. Mantén Tab o toca el podio para ver la clasificación.</p>' +
+        '<p>Entra en los círculos A, B y C para capturarlos. Cada punto controlado suma 1 cada 2 s. Si hay rivales dentro, la disputa detiene la puntuación.</p><p>Al caer, tienes 5 s para elegir un sector aliado o la base. Si hay peligro, el despliegue se redirige automáticamente. Atacar o entrar en un objetivo cancela la protección. Mantén Tab o toca el podio para ver la clasificación.</p>' +
         button('accept', 'Confirmar', 'cta'),
     )
     el('accept').onclick = () => {
@@ -334,6 +334,8 @@ const keys = [
   ['T', 'Girar ataque aéreo'],
   ['M', 'Mapa táctico'],
   ['Tab', 'Clasificación de Dominación'],
+  ['1 · 2 · 3', 'Sector A, B o C al caer'],
+  ['4 · 0', 'Base o despliegue automático'],
   ['Clic en mapa', 'Marcar destino'],
   ['Esc', 'Cancelar / menú'],
   ['O', 'Ajustes'],

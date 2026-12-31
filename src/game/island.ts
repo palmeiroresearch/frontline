@@ -1,4 +1,4 @@
-import { dockLayout } from './dock'
+import { dockLayout, halls } from './dock'
 import {
   angle,
   center,
@@ -228,6 +228,7 @@ export class Island {
   }
   constructor(readonly arena = false) {
     if (arena) {
+      this.houses.push(...halls)
       dockLayout((...args) => this.add(...args))
       return
     }

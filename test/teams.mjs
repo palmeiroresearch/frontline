@@ -59,6 +59,18 @@ try {
   assert.match(await a.p.innerText('#board .team1 .self'), /Sur/)
   assert.equal(await a.p.locator('#board tbody tr').count(), 12)
   await a.p.keyboard.up('Tab')
+  // Una granada a los pies permite comprobar el ciclo real sin depender de la IA.
+  await a.p.mouse.move(600, 375)
+  await a.p.waitForTimeout(400)
+  await a.p.keyboard.press('g')
+  await a.p.mouse.click(600, 375, { delay: 90 })
+  await a.p.waitForSelector('#redeploy', { timeout: 6500 })
+  await a.p.keyboard.press('4')
+  await a.p.waitForSelector('#site0[aria-pressed=true]')
+  await a.p.waitForSelector('#redeploy', { state: 'hidden', timeout: 9500 })
+  assert.ok(a.frames.some((f) => !f.self.hp && f.self.preference === 0))
+  assert.equal(a.frames.at(-1).self.spawnSector, 0)
+  assert.ok(a.frames.at(-1).self.hp)
   await a.p.keyboard.down('d')
   await a.p.waitForTimeout(1850)
   await a.p.keyboard.up('d')
@@ -84,7 +96,7 @@ try {
   assert.deepEqual(stats, ['0', '1'])
   assert.deepEqual(errors, [])
   console.log(
-    'Dos clientes y diez bots · clasificación, resultado compartido, historial por modo OK',
+    'Dos clientes y diez bots · redespliegue, clasificación, resultado compartido, historial por modo OK',
     final.dom.scores,
   )
 } finally {

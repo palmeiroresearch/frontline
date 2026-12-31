@@ -13,13 +13,15 @@ export function snapshot(m: Match, id: number, events: Event[], ack: number, boa
   const actors = [],
     radar = [],
     seen = new Set([id])
+  const waiting = !!m.dom && !a.hp
   const air = a.flight !== 'ground'
   for (const b of m.actors) {
+    if (waiting && !sameTeam(a, b)) continue
     if (!b.hp || b === a || b.flight === 'plane') continue
     const flying = b.flight !== 'ground'
     if (sameTeam(a, b) || (air && flying) || seat.uav > 0 || m.time - b.shotAt < 1.2)
       radar.push([Math.round(b.x), Math.round(b.y), sameTeam(a, b) ? 2 : +flying])
-    if (!nearby(b) || b.car) continue
+    if (waiting || !nearby(b) || b.car) continue
     if (
       flying
         ? b.altitude > a.altitude + 420
@@ -88,6 +90,8 @@ export function snapshot(m: Match, id: number, events: Event[], ack: number, boa
     self: {
       team: a.team,
       respawnAt: a.respawnAt,
+      preference: a.preference,
+      spawnSector: a.spawnSector,
       deaths: a.deaths,
       captures: a.captures,
       defenses: a.defenses,
@@ -127,34 +131,38 @@ export function snapshot(m: Match, id: number, events: Event[], ack: number, boa
     cars: m.cars
       .filter((v) => v.hp && nearby(v) && (!v.driver || v.driver === a || visible(m, a, v)))
       .map((v) => ({ x: v.x, y: v.y, a: v.a, hp: v.hp, boat: v.boat, busy: !!v.driver })),
-    shots: m.shots.filter(nearby).map(({ x, y, vx, vy }) => ({ x, y, vx, vy })),
-    strikes: m.strikes.map((s) => ({
-      kind: s.kind,
-      x: s.x,
-      y: s.y,
-      angle: s.angle,
-      age: s.age,
-      count: s.count,
-      delay: s.delay,
-      start: s.owner === a || visible(m, a, s.start) ? s.start : { x: s.x, y: s.y },
-      flight: s.flight
-        ? {
-            dives: s.flight.dives.map(({ time, id, point }) => ({ time, id, point })),
-            dummies: s.flight.dummies,
-          }
-        : undefined,
-    })),
-    events: events
-      .filter((e) =>
-        e.kind === 'kill'
-          ? e.source === id
-          : nearby(e) && (e.source < 0 || seen.has(e.source) || e.kind === 'shot'),
-      )
-      .map((e) => ({
-        ...e,
-        source: index(e.source),
-        value: e.kind === 'hit' ? index(e.value) : e.value,
-      })),
+    shots: waiting ? [] : m.shots.filter(nearby).map(({ x, y, vx, vy }) => ({ x, y, vx, vy })),
+    strikes: waiting
+      ? []
+      : m.strikes.map((s) => ({
+          kind: s.kind,
+          x: s.x,
+          y: s.y,
+          angle: s.angle,
+          age: s.age,
+          count: s.count,
+          delay: s.delay,
+          start: s.owner === a || visible(m, a, s.start) ? s.start : { x: s.x, y: s.y },
+          flight: s.flight
+            ? {
+                dives: s.flight.dives.map(({ time, id, point }) => ({ time, id, point })),
+                dummies: s.flight.dummies,
+              }
+            : undefined,
+        })),
+    events: waiting
+      ? []
+      : events
+          .filter((e) =>
+            e.kind === 'kill'
+              ? e.source === id
+              : nearby(e) && (e.source < 0 || seen.has(e.source) || e.kind === 'shot'),
+          )
+          .map((e) => ({
+            ...e,
+            source: index(e.source),
+            value: e.kind === 'hit' ? index(e.value) : e.value,
+          })),
   }
 }
 function fall(a: Actor) {

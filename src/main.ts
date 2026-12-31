@@ -1,3 +1,4 @@
+import { Redeploy } from './ui/redeploy'
 import { rankings } from './ui/scoreboard'
 import { lightCover } from './ui/light'
 import { online } from './ui/online'
@@ -41,7 +42,8 @@ const controls = new Controls(
   () => map || match?.player.flight === 'plane',
   (p) => view.pin(p),
 )
-const neutral = idle()
+const neutral = idle(),
+  redeploy = new Redeploy(() => menu())
 const board = el('board'),
   podium = el('standings')
 let boardUpdate = 0,
@@ -79,6 +81,7 @@ function leave() {
   connection?.close()
   connection = undefined
   cancelAnimationFrame(request)
+  redeploy.hide()
   match = undefined
   extraction = undefined
   audio.scene('menu')
@@ -123,6 +126,7 @@ function action(code: string) {
     }
     if (match.selected < 0) return menu()
   }
+  if (match.dom && !match.player.hp) return redeploy.key(code)
   if (code === 'KeyM' && match.player.flight === 'ground') {
     map = !map
     controls.clear()
@@ -142,6 +146,7 @@ function enter(session: Match, client?: Connection) {
   cancelAnimationFrame(request)
   connection = client
   nextInput = 0
+  redeploy.hide()
   match = session
   podium.hidden = !match.dom
   el('game').classList.toggle('tactical', !!match.dom)
@@ -176,6 +181,7 @@ function finish() {
   el('skip').hidden = true
   resume()
   audio.scene('result')
+  redeploy.hide()
   result(
     m,
     () => {
@@ -198,10 +204,11 @@ function loop(now: number) {
     if (!connection) accum += dt
     fps += (1 / (dt || STEP) - fps) * 0.07
     // Un panel consume la entrada local. El reloj y los demás actores siguen en marcha.
+    const blocked = () => panel.open || m.shopping || map || redeploy.active || (!!m.dom && !m.player.hp)
     if (connection) {
       connection.draw(dt)
       if (now >= nextInput && !m.finished) {
-        const input = panel.open || m.shopping || map ? neutral : controls.frame()
+        const input = blocked() ? neutral : controls.frame()
         input.target = view.toWorld(controls.pointer)
         connection.input(input)
         nextInput = now + 30
@@ -211,15 +218,29 @@ function loop(now: number) {
       m.events.length = 0
     }
     while (!connection && accum >= STEP && !m.finished) {
-      const input = panel.open || m.shopping || map ? neutral : controls.frame()
+      const input = blocked() ? neutral : controls.frame()
       input.target = view.toWorld(controls.pointer)
       m.step(input)
       view.effects()
       audio.play(m)
       accum -= STEP
     }
-    controls.update(m.player.flight, map, !!m.player.car)
-    view.draw(controls.pointer, map, controls.input.ads, controls.touch, dt, Math.round(fps))
+    if (m.dom && !m.player.hp && !m.finished) {
+      if (!redeploy.active) {
+        map = false
+        controls.clear()
+        toggleBoard()
+      }
+      redeploy.update(m, connection, view.radar, now)
+    } else {
+      if (redeploy.active) {
+        redeploy.hide()
+        controls.clear()
+        view.recenter()
+      }
+      controls.update(m.player.flight, map, !!m.player.car)
+      view.draw(controls.pointer, map, controls.input.ads, controls.touch, dt, Math.round(fps))
+    }
     if (!board.hidden && m.dom && now >= boardUpdate) {
       const html = rankings(m)
       if (html !== lastTable) board.innerHTML = lastTable = html

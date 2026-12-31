@@ -10,10 +10,25 @@ export class InputBuffer {
   private pending = false
   private actions: string[] = []
   private use = -1
+  private choice?: { sector: number; death: number }
   read(value: Record<string, unknown>, now: number) {
     const { seq, x, y, target, run, fire, ads, actions } = value
     if (typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq <= this.seq) return false
-    if (value.type === 'buy' || value.type === 'close') {
+    if (value.type === 'sector') {
+      const { sector, death } = value
+      if (
+        Object.keys(value).some((k) => !['type', 'seq', 'sector', 'death'].includes(k)) ||
+        typeof sector !== 'number' ||
+        !Number.isInteger(sector) ||
+        sector < -1 ||
+        sector > 3 ||
+        typeof death !== 'number' ||
+        !Number.isSafeInteger(death) ||
+        death < 1
+      )
+        return false
+      this.choice = { sector, death }
+    } else if (value.type === 'buy' || value.type === 'close') {
       if (Object.keys(value).some((k) => !['type', 'seq', 'item'].includes(k))) return false
       if (
         value.type === 'buy' &&
@@ -60,6 +75,8 @@ export class InputBuffer {
     this.actions = []
     const use = this.use
     this.use = -1
-    return { i, use }
+    const choice = this.choice
+    this.choice = undefined
+    return { i, use, choice }
   }
 }

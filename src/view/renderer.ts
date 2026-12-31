@@ -48,6 +48,15 @@ export class Renderer {
     this.g = canvas.getContext('2d', { alpha: false })!
     this.imgs = m.dom ? dockArt(m.map) : terrain(m.map)
   }
+  get radar() {
+    return this.imgs.radar
+  }
+  recenter() {
+    this.fx.length = 0
+    this.shake = this.hit = 0
+    this.mask = undefined
+    this.cam = xy(this.m.player.x, this.m.player.y)
+  }
   get floor() {
     return this.imgs.floor
   }
@@ -284,7 +293,7 @@ export class Renderer {
       glow(g, '#fffbd7', 0, 0, 26)
       g.restore()
     }
-    for (const b of m.map.houses) if (b !== home && show(b, 300)) roof(g, b)
+    if (!m.dom) for (const b of m.map.houses) if (b !== home && show(b, 300)) roof(g, b)
     for (const o of m.map.walls) {
       if (!show(o, 280) || o.open) continue
       const { x, y, w, h } = o

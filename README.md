@@ -1,4 +1,4 @@
-# Frontline 7.5 · Isla Bruma y Dársena 09
+# Frontline 7.6 · Isla Bruma y Dársena 09
 
 Juego de acción cenital para navegador. En **Battle Royale** gana el último superviviente de Isla Bruma. En **Frente táctico** tienes Dominación, donde dos equipos luchan por mantener los tres puntos de Dársena 09.
 
@@ -18,7 +18,13 @@ Elige **Frente táctico → Desplegar** para jugar 6 contra 6. La tarjeta **Domi
 
 Entra en A, B o C. Una captura individual tarda 3,5 s y se acelera con hasta dos compañeros. Ante un punto enemigo hay que neutralizarlo primero durante 2 s. Con ambos equipos dentro se congelan la captura y la puntuación. Cada objetivo controlado sin disputa suma 1 punto cada 2 s.
 
-Tras morir vuelves a los 3 s con fusil, pistola, blindaje y equipo. La reaparición evalúa las posiciones de la retaguardia según rivales, líneas de tiro, compañeros y ataques de área. Los 2,25 s de protección terminan al atacar o entrar en un objetivo. El fuego aliado está desactivado. Una muerte reinicia tu racha.
+Dársena 09 mide ahora 2304 × 1536, un 71 % más de superficie. Los puntos A y C están en naves de cuatro entradas. B queda al sur, entre las grúas. La calle de servicio al norte y la vía del muelle al sur permiten rodear la pelea. Los bots se reparten entre la defensa de la base avanzada, la captura y los flanqueos.
+
+**Al morir tienes cinco segundos para elegir sector.** Toca el mapa o los botones. Con teclado usa **1** para Almacenes (A), **2** para Grúas (B), **3** para Talleres (C), **4** para tu base y **0** para volver al modo automático. Si no eliges nada, el juego busca una posición por ti. La cruz indica dónde caíste y los puntos de color muestran a tus compañeros.
+
+Solo puedes elegir banderas aliadas sin disputa ni intento de neutralización. Si cambia el control o la zona se vuelve peligrosa, puedes aparecer en otra bandera o en la base. Vuelves con fusil, pistola, blindaje y equipo. Los 2,25 s de protección terminan al atacar o entrar en un objetivo. El fuego aliado está desactivado. Una muerte reinicia tu racha.
+
+![Mapa táctico de Dársena 09 con Almacenes seleccionado](docs/redespliegue.jpg)
 
 Mantén **Tab** o toca el icono del podio para consultar la clasificación sin detener la acción. Vuelve a aparecer al terminar. Cada captura da 200 puntos personales, una baja da 100 y defender un punto propio con una baja añade 50. Solo el control de objetivos aumenta el marcador de equipo. Los historiales locales y los de cada servidor separan ambos modos.
 
@@ -99,6 +105,8 @@ Para generar el **HTML portátil** ejecuta `npm run build`. Los archivos autóno
 | UAV, mortero, ataque aéreo y enjambre | 4, 5, 6 y 7 |
 | Girar el ataque aéreo | T |
 | Consultar el mapa y colocar una marca | M y clic |
+| Elegir destino tras una baja en Dominación | 1, 2, 3, 4 o 0 |
+| Ver la clasificación de Dominación | Mantener Tab |
 | Cancelar una selección, cerrar el mapa o abrir el menú | Esc |
 | Ajustes | O |
 
@@ -126,7 +134,8 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 | `src/game/rules.ts` | Cupos, dificultad, armas, equipamiento y precios |
 | `src/game/island.ts`, `zone.ts` | Distritos, colisiones, navegación y zona segura |
 | `src/game/domination.ts`, `src/game/dock.ts` | Captura, puntos, reaparición, reglas de equipo y geometría del puerto |
-| `src/view/dock.ts`, `src/ui/scoreboard.ts` | Muelle, radar, objetivos y clasificación de partida |
+| `src/game/deployment.ts`, `src/ui/redeploy.ts` | Selección de sector, riesgo de cada posición y pantalla de redespliegue |
+| `src/view/dock.ts`, `src/view/port.ts`, `src/ui/scoreboard.ts` | Muelle, radar, objetivos y clasificación de partida |
 | `src/loading.html`, `src/loading.js`, `scripts/package.mjs` | Pantalla inicial y paquetes web comprimidos |
 | `src/game/bots.ts` | Percepción, reacción, búsqueda de recursos y retirada |
 | `src/game/combat.ts`, `inventory.ts`, `airstrike.ts` | Disparos, daños, contratos, economía y apoyos |
@@ -147,16 +156,20 @@ Lee el [análisis de la reescritura](docs/diseno.md) y la [guía del servidor de
 ```sh
 npm test
 npm run bench
+npm run bench:domination
 npm run build
 npm run test:online
 npm run test:teams
 npm run test:domination
+npm run test:redeploy
 npm run test:controls
 npm run test:browser
 npm run test:pwa
 ```
 
-Las seis últimas pruebas usan Playwright. Las de equipos y Dominación cubren una sala con dos clientes y bots, la clasificación en pantalla táctil, la persistencia del modo y el reintento tras una descarga incompleta. La prueba multijugador abre dos clientes y contrasta la victoria registrada con el historial local. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
+La simulación `npm run bench:domination` juega 12 partidas por tamaño de sala con 6, 12, 16 y 24 bots. Mide victorias, duración, tiempo hasta la primera bandera propia y reapariciones por zona (base, A, B, C). Cuenta las que ocurren a menos de 280 unidades de un rival o con línea de tiro directa a menos de 960. Usa `npm run bench:domination -- 3` para reducir la muestra a tres partidas por tamaño.
+
+Las siete últimas pruebas usan Playwright. La de redespliegue comprueba la selección con teclado y pantalla táctil y la reasignación al perder un objetivo. Las de equipos y Dominación cubren una sala con dos clientes y bots, la clasificación en pantalla táctil, la persistencia del modo y el reintento tras una descarga incompleta. La prueba multijugador abre dos clientes y contrasta la victoria registrada con el historial local. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
 
 Después de publicar, ejecuta `npm run test:access` para comprobar el dominio público con Chromium. La prueba simula 512 kbit/s y 180 ms de latencia, entra en la edición ligera y verifica que el diagnóstico de las tres direcciones mide la red incluso con la PWA activa. La simulación no reproduce la ruta de un proveedor concreto.
 

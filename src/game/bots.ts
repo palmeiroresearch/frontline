@@ -48,7 +48,7 @@ function decide(m: Match, a: Actor) {
     a.pace = 185
     return
   }
-  if (m.dom && (!a.target || range > 225 || m.dom.points.some((p) => dist(a, p) < 88))) {
+  if (m.dom && (!a.target || range > 225 || m.dom.points.some((p) => dist(a, p) < 153))) {
     playObjective(m, a)
     return
   }

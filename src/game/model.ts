@@ -67,6 +67,10 @@ export class Actor {
   captures = 0
   defenses = 0
   respawnAt = 0
+  preference = -1
+  spawnSector = 0
+  objective = -1
+  orderUntil = 0
   left = false
   disconnected = false
   hp = 100

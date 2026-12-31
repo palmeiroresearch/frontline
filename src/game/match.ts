@@ -1,3 +1,4 @@
+import { Deployment } from './deployment'
 import { advance, createDomination, deploy, type Domination, type Standing } from './domination'
 import { botJump, descend, drop } from './descent'
 import { angle, clamp, dist, offset, random, TAU, xy, type Point } from '../core/math'
@@ -39,6 +40,7 @@ export class Match {
   readonly map: Island
   readonly nav: Navigator
   dom?: Domination
+  readonly deployment?: Deployment
   standings?: Standing[]
   readonly zone: Zone
   readonly rng
@@ -148,6 +150,7 @@ export class Match {
       if (options.count < 2 || options.count > 24)
         throw RangeError('Dominación requiere de 2 a 24 combatientes')
       this.dom = createDomination(options.scoreLimit, options.duration)
+      this.deployment = new Deployment(this.map)
       this.options = { ...options, flight: false }
     }
     this.seats = Array.from({ length: humans }, () => new Seat())

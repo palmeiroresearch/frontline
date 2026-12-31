@@ -1,5 +1,6 @@
 import { randomUUID, randomInt } from 'node:crypto'
 import type WebSocket from 'ws'
+import { selectSector } from '../src/game/deployment'
 import { Match } from '../src/game/match'
 import { planLobby } from '../src/game/rules'
 import { buy, nearby } from '../src/game/inventory'
@@ -165,7 +166,8 @@ export class Room {
         a.flight = 'ground'
         hurt(m, a, 1000, undefined, false)
       }
-      const { i, use } = c.input.take(now)
+      const { i, use, choice } = c.input.take(now)
+      if (choice) selectSector(m, a, choice.sector, choice.death)
       if (a.hp && seat.shopping && use !== -1)
         m.forPlayer(id, () => {
           if (use === -2 || nearby(m)?.item?.kind !== 'shop') seat.shopping = false

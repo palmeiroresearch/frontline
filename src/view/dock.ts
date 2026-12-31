@@ -1,3 +1,4 @@
+import { harbor, warehouseWalls } from './port'
 import { dist, random, TAU, xy } from '../core/math'
 import { dock, radius } from '../game/dock'
 import { teams } from '../game/domination'
@@ -22,7 +23,7 @@ import {
 } from './draw'
 
 const colors = ['#fff2c6', '#59d5ff', '#ff785e']
-const pad = 56
+const pad = 222
 // El agua se repite sin estirar la textura del muelle. La cubierta, las sombras
 // de las grúas y las mercancías se hornean una vez al iniciar la ronda.
 let sea: CanvasPattern | null = null
@@ -95,7 +96,7 @@ export function dockArt(map: Island) {
       x = side === 1 ? 118 : w - 118
     rect(g, col + '22', x - 99, 18, 198, h - 36)
     rect(g, col + 'af', x + (side === 1 ? 90 : -94), 18, 4, h - 36)
-    for (const y of [406, 746]) {
+    for (const y of [520, 1016]) {
       label(g, '09', x, y, 89, '#ede7c995', 'center', stamp)
       label(g, 'P U E R T O', x, y - 57, 16, '#fff6d6bc', 'center', mono)
       rect(g, '#eae6ca80', x - 44, y + 52, 88, 3)
@@ -105,7 +106,7 @@ export function dockArt(map: Island) {
     g.restore()
   }
   for (const y of [53, h - 53])
-    for (const x of [426, 896, 1366])
+    for (const x of [493, 1152, 1811])
       label(g, '//  D Á R S E N A   0 9  //', x, y, 20, '#fff9d98f', 'center', mono)
   for (let i = 0; i < 400; i++) {
     const x = r(32, w - 32),
@@ -120,6 +121,8 @@ export function dockArt(map: Island) {
     g.restore()
     g.restore()
   }
+  harbor(g)
+  warehouseWalls(g, map)
   const crates = map.items.filter((o) => o.type !== 'wall')
   for (const o of crates) {
     const x = o.x - dock.x,
@@ -190,8 +193,8 @@ export function dockArt(map: Island) {
   }
   for (let i = 0; i < 51000; i++)
     rect(g, i % 2 ? '#24292929' : '#fff8cf29', r(0, w), r(0, h), r(0.5, 3), r(0.5, 2))
-  const radar = surface(896, 576)
-  radar.drawImage(g.canvas, pad, pad, w, h, 0, 0, 896, 576)
+  const radar = surface(w / 2, h / 2)
+  radar.drawImage(g.canvas, pad, pad, w, h, 0, 0, w / 2, h / 2)
   return { floor: g.canvas, radar: radar.canvas }
 }
 export function drawDock(

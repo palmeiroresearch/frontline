@@ -2,7 +2,7 @@ import type { items } from '../../server/snapshot'
 import type { Options, Mode } from '../game/rules'
 import type { snapshot } from '../../server/snapshot'
 
-export const protocol = 2
+export const protocol = 3
 export const commands = [
   'Space',
   'KeyR',
