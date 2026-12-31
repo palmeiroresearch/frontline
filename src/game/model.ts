@@ -103,6 +103,15 @@ export class Actor {
   altitude = 0
   flight: 'plane' | 'fall' | 'chute' | 'ground' = 'ground'
   jumpTime = 0
+  jumpHeading = 0
+  jumpedAt = 0
+  openedAt = 0
+  openingTurn = 0
+  airX = 0
+  airY = 0
+  sink = 0
+  finalApproach = false
+  safeUntil = 0
   landing = xy(0, 0)
   constructor(
     public id: number,

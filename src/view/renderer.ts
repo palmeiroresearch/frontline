@@ -1,3 +1,5 @@
+import { aerialActors, descent, smooth } from './descent'
+import { origin } from '../game/island'
 import { drawSwarm } from './swarm'
 import { AirstrikeArt, corridor } from './airstrike'
 import { clamp, dist, inside, mix, offset, random, TAU, xy, type Point } from '../core/math'
@@ -139,15 +141,50 @@ export class Renderer {
     this.cursor = pointer
     this.zoom =
       clamp(Math.min(w / 1100, h / 680), 0.63, 1.8) * (focused ? (a.current.id === 3 ? 0.73 : 0.88) : 1)
-    const lead = touch ? 0 : focused ? 0.32 : 0.12
+    const onFoot = a.flight === 'ground'
+    const lead =
+      (touch ? 0 : focused ? 0.32 : 0.12) * (a.landedAt ? smooth(m.time - a.landedAt, 0, 0.36) : 1)
     this.cam = xy(
       a.x + ((pointer.x - w / 2) * lead) / this.zoom,
       a.y + ((pointer.y - h / 2) * lead) / this.zoom,
     )
     this.shake = Math.max(0, this.shake - dt * 28)
     this.hit -= dt
-    if (mapOpen || a.flight !== 'ground') {
+    if (mapOpen || a.flight === 'plane') {
       drawMap(g, m, this.imgs.radar, w, h)
+      return
+    }
+    if (!onFoot) {
+      const age = m.time - a.jumpedAt
+      const blend = smooth(age, 0, 1.22),
+        frame = bounds(w, h)
+      this.zoom = mix(frame.w / size, this.zoom / (1 + a.altitude / 360), blend)
+      this.cam = xy(
+        mix(origin.x, a.x, blend),
+        mix(origin.y, a.y, blend) + (12 * (1 - blend)) / this.zoom,
+      )
+      g.save()
+      if (blend < 1) {
+        if (age < 0.38) drawMap(g, m, this.imgs.radar, w, h)
+        g.globalAlpha = smooth(age, 0, 0.38)
+        rect(g, '#0d181e', 0, 0, w, h)
+        g.globalAlpha = 1
+        const x = frame.x * (1 - blend),
+          y = frame.y * (1 - blend)
+        g.beginPath()
+        g.rect(x, y, w - x * 2, mix(frame.h, h, blend))
+        g.clip()
+      }
+      rect(g, '#1c4959', 0, 0, w, h)
+      g.save()
+      g.translate(w / 2, h / 2)
+      g.scale(this.zoom, this.zoom)
+      g.translate(-this.cam.x, -this.cam.y)
+      this.world(w / this.zoom, h / this.zoom)
+      g.restore()
+      aerialActors(g, m, w, h, this.zoom, this.cam)
+      g.restore()
+      descent(g, m, this.imgs.radar, w, h, this.zoom, this.cam, touch, quality, blend)
       return
     }
     rect(g, '#1c4959', 0, 0, w, h)
@@ -158,6 +195,7 @@ export class Renderer {
     g.translate(-this.cam.x, -this.cam.y)
     this.world(w / this.zoom, h / this.zoom)
     g.restore()
+    if (m.options.flight) aerialActors(g, m, w, h, this.zoom, this.cam)
     const weather =
       prefs.weather === 'auto' ? ['clear', 'rain', 'fog'][Math.floor(m.time / 72) % 3] : prefs.weather
     if (weather === 'fog') rect(g, '#e3eef034', 0, 0, w, h)
@@ -222,7 +260,8 @@ export class Renderer {
       a = m.player,
       t = m.time,
       g = this.g,
-      home = m.map.room(a)
+      airborne = a.flight !== 'ground',
+      home = airborne ? undefined : m.map.room(a)
     const box = { x: this.cam.x - w / 2, y: this.cam.y - h / 2, w, h }
     const show = (o: Point, r = 50) => inside(o, box, r)
     g.drawImage(this.imgs.floor, 0, 0, size, size)
@@ -262,12 +301,13 @@ export class Renderer {
       }
     }
     this.air.floor(g, m.time)
-    this.shadows(g, m)
-    for (const b of m.loot) if (!b.used && show(b) && m.map.room(b) === home) loot(g, b, t)
+    if (!airborne) this.shadows(g, m)
+    for (const b of m.loot)
+      if (a.altitude < 255 && !b.used && show(b) && m.map.room(b) === home) loot(g, b, t)
     for (const v of m.cars) if (show(v)) vehicle(g, v)
     for (const b of m.actors) {
       if (!b.hp || b.car || b.flight !== 'ground' || !show(b)) continue
-      if (b !== a && !visible(m, a, b)) continue
+      if (b !== a && (airborne ? a.altitude > 365 || m.map.room(b) : !visible(m, a, b))) continue
       operator(g, b, t)
     }
     for (const s of m.shots)

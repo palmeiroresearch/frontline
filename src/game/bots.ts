@@ -1,3 +1,4 @@
+import { protectedOnLanding } from './descent'
 import { angle, dist, dist2, offset } from '../core/math'
 import { fire, reload, visible } from './combat'
 import { open } from './inventory'
@@ -17,7 +18,8 @@ function decide(m: Match, a: Actor) {
       b === a ||
       !b.hp ||
       b.flight !== 'ground' ||
-      (m.time - b.landedAt < 2.4 && b.shotAt < b.landedAt) ||
+      protectedOnLanding(m, b) ||
+      (!m.options.flight && m.time < 2.4 && b.shotAt < 0) ||
       dist2(b, a) > range * range ||
       !visible(m, a, b)
     )
@@ -113,6 +115,8 @@ export function ai(m: Match, a: Actor, dt: number) {
     a.angle = angle(a, a.target)
     if (
       a.reaction <= 0 &&
+      !protectedOnLanding(m, a) &&
+      !protectedOnLanding(m, a.target) &&
       dist(a, a.target) < g.range &&
       !a.car &&
       a.current.cool <= 0 &&

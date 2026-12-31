@@ -51,7 +51,7 @@ function exposed(m: Match, s: Strike, a: Mark) {
   return (
     a !== s.owner &&
     a.hp > 0 &&
-    (!('flight' in a) || a.flight === 'ground') &&
+    (!('flight' in a) || (a.flight === 'ground' && a.safeUntil <= m.time)) &&
     dist(a, s) <= gear[6].r &&
     !m.map.room(a) &&
     !m.strikes.some(

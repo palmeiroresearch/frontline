@@ -1,4 +1,4 @@
-# Frontline 7.2 · Isla Bruma
+# Frontline 7.3 · Isla Bruma
 
 Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca una ruta hasta la próxima zona segura. Gana el último combatiente en pie.
 
@@ -11,6 +11,16 @@ Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca
 La versión 7 funciona **en local, con una persona por partida**. En el menú, pulsa la tarjeta **Isla Bruma** para elegir entre entrenamiento y partidas de 2, 10, 20, 40 o 60 combatientes en total. También puedes cambiar la dificultad, el ritmo de la zona y el inicio en avión. El modo predeterminado incluye 39 bots.
 
 En entrenamiento empiezas con 25 000 créditos y todos los apoyos. Desactiva el avión para aparecer cerca de la estación de Ciudadela. Explora sin límite de tiempo y usa el menú de partida para volver al menú.
+
+### Elegir dónde aterrizar
+
+Pulsa **Espacio** o **Saltar** para salir del avión. Dirígete hacia una calle libre con **WASD** o el pulgar izquierdo. El altímetro muestra la velocidad y la altura. Las marcas naranjas del minimapa indican a los demás paracaidistas.
+
+El paracaídas se abre automáticamente a unos 245 m. El salto completo dura cerca de nueve segundos. Para planear más tiempo, vuelve a pulsar **Espacio** o toca **Abrir paracaídas**. A 55 m del suelo, un círculo marca el lugar de aterrizaje. El juego busca un punto despejado cerca de tu trayectoria y evita a los rivales que tiene a la vista.
+
+Al tocar tierra tienes tres segundos de protección frente a otros combatientes. Puedes correr, recoger armas y apuntar. Disparar o lanzar un ataque termina la protección. Los bots también descienden y reciben la misma protección. Las partidas sin avión empiezan directamente en tierra.
+
+![Descenso en paracaídas sobre Ciudadela con la altitud y los rivales en el minimapa](docs/descenso.jpg)
 
 ### Instalar y jugar sin red
 
@@ -54,7 +64,7 @@ Para generar el **HTML portátil** ejecuta `npm run build`. El archivo `dist/ind
 | Saltar y abrir el paracaídas | Espacio, una vez por acción |
 | Dirigirse durante el descenso y caminar | WASD |
 | Correr y deslizarse | Mayús y C |
-| Apuntar, disparar y afinar puntería | Ratón, clic izquierdo y clic derecho |
+| Apuntar y disparar con precisión | Mantén el clic derecho y dispara con el izquierdo |
 | Recargar o intercambiar armas | R, 1, 2 y Q |
 | Abrir puertas, saquear, comprar o aceptar contrato | E |
 | Subir o bajar de un vehículo | V |
@@ -66,7 +76,7 @@ Para generar el **HTML portátil** ejecuta `npm run build`. El archivo `dist/ind
 | Cancelar una selección, cerrar el mapa o abrir el menú | Esc |
 | Ajustes | O |
 
-En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. Los botones inferiores activan acciones. La experiencia más completa se obtiene con teclado y ratón. La partida sigue en marcha mientras abres la tienda, el mapa o cualquier menú. Busca cobertura antes de comprar. Los paneles muestran la vida, el blindaje y el reloj.
+En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. Los dos controles aparecen donde apoyas cada dedo. Puedes mantener el movimiento mientras recargas o cambias de arma con los botones inferiores. La partida sigue en marcha mientras abres la tienda, el mapa o cualquier menú. Busca cobertura antes de comprar. Los paneles muestran la vida, el blindaje y el reloj.
 
 ![Ruta de vuelo, doce distritos y zona de cierre](docs/despliegue.jpg)
 
@@ -86,6 +96,7 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 | --- | --- |
 | `src/core/math.ts` | Geometría, intersecciones y números seudoaleatorios con semilla |
 | `src/game/match.ts`, `model.ts` | Estado de la partida, despliegue, movimiento y paso de simulación |
+| `src/game/descent.ts`, `src/view/descent.ts` | Trayectorias, paracaídas, aproximación y protección al aterrizar |
 | `src/game/rules.ts` | Cupos, dificultad, armas, equipamiento y precios |
 | `src/game/island.ts`, `zone.ts` | Distritos, colisiones, navegación y zona segura |
 | `src/game/bots.ts` | Percepción, reacción, búsqueda de recursos y retirada |
@@ -93,7 +104,7 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 | `src/game/swarm.ts`, `src/view/swarm.ts` | Selección de blancos, daño, vuelo y dibujo de los drones |
 | `src/view/extraction.ts` | Secuencia de victoria y ensayo |
 | `src/ui/install.ts`, `src/sw.js`, `public/` | Instalación, actualizaciones, caché y manifiesto |
-| `src/audio/` | Tema del menú, banco de pasos y botones, caza e impactos |
+| `src/audio/` | Tema del menú, banco de pasos y botones, viento, paracaídas, caza e impactos |
 | `src/view/` | Terreno, sprites, efectos, radar, HUD y audio |
 | `src/ui/` | Menús, controles y preferencias |
 | `src/main.ts` | Ciclo del navegador, menús en vivo, extracción y reinicio |
@@ -106,10 +117,11 @@ Lee el [análisis de la reescritura](docs/diseno.md) y el [plan de servidor dedi
 npm test
 npm run bench
 npm run build
+npm run test:controls
 npm run test:browser
 npm run test:pwa
 ```
 
-Las dos últimas pruebas usan Playwright. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
+Las tres últimas pruebas usan Playwright. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
 
 Las ilustraciones del menú se crearon para Frontline. Los sprites y efectos se dibujan en Canvas 2D. Web Audio mezcla la música y los efectos originales creados con Sound con los sonidos de combate sintetizados en el navegador. Los iconos proceden de Lucide y las fuentes Anton, Barlow, Barlow Condensed e IBM Plex Mono se distribuyen mediante Fontsource.

@@ -304,7 +304,7 @@ function controls(ret = close) {
     'Controles',
     '<div class="grid">' +
       keys.map(([key, txt]) => '<div class="control">' + txt + '<kbd>' + key + '</kbd></div>').join('') +
-      '</div><p>En pantalla táctil, arrastra a la izquierda para moverte y a la derecha para apuntar y disparar. Las cajas equipan tu primera arma. Recoges automáticamente munición, blindaje, dinero y botiquines. En el mapa, el círculo blanco indica la próxima zona segura.</p>',
+      '</div><p>Dirige la caída con WASD o con el pulgar izquierdo. Puedes abrir el paracaídas antes de los 245 m. Al aterrizar tienes 3 s de protección contra rivales. Atacar la cancela.</p><p>Mantén el clic derecho para afinar y dispara con el izquierdo. En pantalla táctil, arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. La primera caja te equipa un arma. El círculo blanco anuncia la próxima zona segura.</p>',
     ret,
     true,
   )

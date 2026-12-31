@@ -32,7 +32,7 @@ let last = 0,
 const controls = new Controls(
   field,
   action,
-  () => map || match?.player.flight !== 'ground',
+  () => map || match?.player.flight === 'plane',
   (p) => view.pin(p),
 )
 const neutral = idle()
@@ -91,7 +91,10 @@ function action(code: string) {
     return
   }
   if (map) return
-  controls.keys.add(code)
+  if (['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ShiftLeft', 'ShiftRight'].includes(code)) {
+    controls.keys.add(code)
+    return
+  }
   controls.input.actions.push(code)
 }
 function start(options: Options) {
@@ -103,6 +106,7 @@ function start(options: Options) {
   audio.scene('match')
   el('lobby').hidden = true
   el('game').hidden = false
+  controls.update(match.player.flight, false, false)
   el('game').classList.remove('extracting')
   el('skip').hidden = true
   ;(document.activeElement as HTMLElement)?.blur()

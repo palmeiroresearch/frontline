@@ -1,3 +1,4 @@
+import { protectedOnLanding } from './descent'
 import { formation, swarm, updateSwarm } from './swarm'
 import { angle, clamp, dist, mix, offset, pointLine, type Point } from '../core/math'
 import type { Actor, Car, Strike } from './model'
@@ -23,6 +24,7 @@ export function fire(m: Match, a: Actor, focused = false) {
   }
   w.ammo--
   w.cool = g.interval
+  a.safeUntil = 0
   a.shotAt = m.time
   const spread =
     g.spread * (focused ? 0.48 : 1) * (a.speed > 165 ? 1.7 : 1) +
@@ -42,7 +44,7 @@ export function fire(m: Match, a: Actor, focused = false) {
   }
 }
 export function hurt(m: Match, a: Actor, amount: number, by?: Actor, shield = true) {
-  if (a.hp <= 0 || a.flight !== 'ground') return
+  if (a.hp <= 0 || a.flight !== 'ground' || (by && by !== a && protectedOnLanding(m, a))) return
   const armor = shield ? Math.min(a.armor, amount * 0.62) : 0
   a.armor -= armor
   if (by && by !== a) {
@@ -126,7 +128,14 @@ export function bullets(m: Match, dt: number) {
       victim: Actor | undefined,
       vehicle: Car | undefined
     for (const a of m.actors) {
-      if (a === s.owner || a.hp <= 0 || a.flight !== 'ground' || a.car || Math.abs(s.x - a.x) > 50)
+      if (
+        a === s.owner ||
+        a.hp <= 0 ||
+        protectedOnLanding(m, a) ||
+        a.flight !== 'ground' ||
+        a.car ||
+        Math.abs(s.x - a.x) > 50
+      )
         continue
       const f = circleHit(s, b, a, 14)
       if (f < t) {
@@ -185,6 +194,7 @@ export function launch(m: Match, p: Point) {
   const a = m.player,
     i = m.selected
   if (i < 0 || !a.inventory[i]) return
+  a.safeUntil = 0
   const q = target(m, p)
   a.inventory[i]--
   m.selected = -1

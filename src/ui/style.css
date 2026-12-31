@@ -871,3 +871,40 @@ kbd {
     font-size: 10px;
   }
 }
+#touch.air.drop .move {
+  display: grid;
+}
+#touch .pad.held {
+  left: var(--px);
+  top: var(--py);
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  border-color: #fbe7beac;
+  color: transparent;
+  background: #0b15196b;
+}
+#touch .pad.held::after {
+  content: '';
+  position: absolute;
+  width: 39%;
+  aspect-ratio: 1;
+  background: #ffeccbaf;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #101a20a8;
+  transform: translate(var(--dx), var(--dy));
+}
+#touch.air.drop .touchRow {
+  bottom: 9%;
+  justify-content: flex-end;
+  right: 6%;
+}
+#touch.air.drop button {
+  font-size: 16px;
+  min-height: 46px;
+}
+#field,
+#touch button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}

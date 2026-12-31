@@ -1,5 +1,6 @@
-import { angle, clamp, dist, mix, offset, random, TAU, xy, type Point } from '../core/math'
-import { Island, Navigator, channel, origin, size, water } from './island'
+import { botJump, descend, drop } from './descent'
+import { angle, clamp, dist, offset, random, TAU, xy, type Point } from '../core/math'
+import { Island, Navigator, channel, origin, water } from './island'
 import {
   Actor,
   type Car,
@@ -84,9 +85,9 @@ export class Match {
       b.landing = p
       if (options.flight) {
         b.flight = 'plane'
-        b.altitude = 900
+        b.altitude = drop.height
         Object.assign(b, this.flight.from)
-        b.jumpTime = this.rng(0.2, 8.5)
+        b.jumpTime = i ? botJump(this, p) : drop.planeTime
       }
     }
   }
@@ -162,39 +163,6 @@ export class Match {
     }
     return d
   }
-  private descend(a: Actor, i: Input, dt: number) {
-    const jump = i.actions.includes('Space')
-    if (a.flight === 'plane') {
-      const { from, to } = this.flight,
-        f = clamp(this.time / 9, 0, 1)
-      a.x = mix(from.x, to.x, f)
-      a.y = mix(from.y, to.y, f)
-      a.angle = angle(from, to)
-      if (a.id ? this.time >= a.jumpTime : jump || f >= 1) a.flight = 'fall'
-      return
-    }
-    const fast = a.flight === 'fall'
-    if (!a.id) {
-      const v = Math.min(1, 1 / (Math.hypot(i.x, i.y) || 1)) * (fast ? 268 : 191) * dt
-      a.x = clamp(a.x + i.x * v, 40, size - 40)
-      a.y = clamp(a.y + i.y * v, 40, size - 40)
-    } else {
-      const f = Math.min(1, (dt * (fast ? 330 : 123)) / a.altitude)
-      a.x = mix(a.x, a.landing.x, f)
-      a.y = mix(a.y, a.landing.y, f)
-    }
-    a.altitude = Math.max(0, a.altitude - dt * (fast ? 330 : 123))
-    if (fast && (a.altitude <= 218 || (!a.id && jump))) a.flight = 'chute'
-    if (!a.altitude) {
-      Object.assign(a, this.map.free(a))
-      a.flight = 'ground'
-      a.landedAt = this.time
-      if (!a.id) {
-        this.note('En tierra · busca cajas de suministros')
-        this.releaseFire = true
-      }
-    }
-  }
   private control(i: Input, dt: number) {
     const a = this.player
     a.angle = angle(a, i.target)
@@ -267,7 +235,7 @@ export class Match {
     for (const a of this.actors) {
       if (!a.hp) continue
       if (a.flight !== 'ground') {
-        this.descend(a, i, dt)
+        descend(this, a, i, dt)
         continue
       }
       for (const w of a.guns) {

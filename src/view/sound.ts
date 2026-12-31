@@ -1,3 +1,5 @@
+import wind from '../audio/viento.mp3'
+import canopy from '../audio/apertura.mp3'
 import swarm from '../audio/enjambre.mp3'
 import rescue from '../audio/rescate.mp3'
 import { clamp, dist, random } from '../core/math'
@@ -10,7 +12,7 @@ import foley from '../audio/foley.mp3'
 import flyby from '../audio/pasada.mp3'
 import impact from '../audio/impacto.mp3'
 
-const recordings = { swarm, rescue, foley, theme, flyby, impact }
+const recordings = { wind, canopy, swarm, rescue, foley, theme, flyby, impact }
 // Cada celda del banco ocupa medio segundo, con un margen de silencio a los lados.
 const steps: Record<Ground, [number, number]> = {
   grass: [0, 4],
@@ -30,6 +32,7 @@ class Sound {
   private samples = new Map<string, AudioBuffer>()
   private active = new Set<AudioBufferSourceNode>()
   private lastStep = new WeakMap<Actor, number>()
+  private air?: { src: AudioBufferSourceNode; gain: GainNode; mode: Actor['flight']; volume: number }
   private mode: Scene = 'menu'
   private engineAt = 0
   private lastHover = -1
@@ -185,6 +188,7 @@ class Sound {
   scene(mode: Scene) {
     this.mode = mode
     if (mode !== 'match') {
+      this.fadeWind()
       for (const src of this.active) src.stop()
       this.active.clear()
       this.engineAt = 0
@@ -273,8 +277,51 @@ class Sound {
     this.samples.set(kind, b)
     return b
   }
+  private fadeWind() {
+    if (!this.ac || !this.air) return
+    const a = this.ac
+    this.air.gain.gain.setTargetAtTime(0, a.currentTime, 0.07)
+    this.air.src.stop(a.currentTime + 0.4)
+    this.air = undefined
+  }
+  private descentAudio(p: Actor) {
+    const a = this.ac,
+      clip = this.samples.get('wind')
+    if (!a || !clip || !this.master) return
+    if (p.flight === 'plane' || p.flight === 'ground') {
+      this.fadeWind()
+      return
+    }
+    if (!this.air) {
+      const src = a.createBufferSource(),
+        gain = a.createGain()
+      gain.gain.value = 0
+      src.buffer = clip
+      src.loop = true
+      src.connect(gain).connect(this.master)
+      src.start()
+      this.air = { src, gain, mode: 'plane', volume: 0 }
+    }
+    const { src, gain, mode, volume } = this.air
+    if (p.flight === mode && volume === prefs.engine) return
+    if (p.flight === 'chute' && mode !== 'chute') {
+      const opening = this.samples.get('canopy')
+      if (opening) this.voice(opening, prefs.engine / 66, 1, 0)
+    }
+    const falling = p.flight === 'fall'
+    src.playbackRate.setTargetAtTime(falling ? 1.1 : 0.8, a.currentTime, 0.13)
+    gain.gain.setTargetAtTime(
+      ((falling ? 0.92 : 0.29) * prefs.engine) / 100,
+      a.currentTime,
+      falling ? 0.45 : 0.08,
+    )
+    this.air.mode = p.flight
+    this.air.volume = prefs.engine
+  }
   play(m: Match) {
-    if (!this.ac || !this.master || !prefs.sound || !prefs.volume || this.mode !== 'match') return
+    if (!this.ac || !this.master || this.mode !== 'match') return
+    this.descentAudio(m.player)
+    if (!prefs.sound || !prefs.volume) return
     const a = this.ac,
       p = m.player
     for (const e of m.events) {

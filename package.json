@@ -1,6 +1,6 @@
 {
   "name": "frontline",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "description": "Frontline • Battle royale cenital para navegador",
   "private": true,
   "type": "module",
@@ -11,7 +11,8 @@
     "test": "tsx --test test/*.test.ts",
     "bench": "tsx test/benchmark.ts",
     "test:browser": "node test/browser.mjs",
-    "test:pwa": "node test/pwa.mjs"
+    "test:pwa": "node test/pwa.mjs",
+    "test:controls": "node test/controls.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "^6.0.2",

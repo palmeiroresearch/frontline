@@ -78,7 +78,7 @@ try {
   assert.equal(await page.getAttribute('#theme', 'aria-pressed'), 'false')
   await page.waitForFunction(() => document.querySelector('#field').width > 1100)
   await page.keyboard.down('d')
-  await page.waitForFunction(() => played.some((s) => s.duration === 9.5 && s.offset < 7.5))
+  await page.waitForFunction(() => played.some((s) => !s.loop && s.duration === 9.5 && s.offset < 7.5))
   await page.keyboard.up('d')
   await page.mouse.move(800, 350)
   await page.mouse.down()
@@ -130,9 +130,11 @@ try {
   await page.waitForTimeout(480)
   await capture(page, 'vuelo')
   await page.keyboard.press('Space')
-  await page.waitForTimeout(300)
+  await page.waitForFunction(() => played.some((s) => s.loop && s.duration === 9.5))
   await page.keyboard.press('Space')
-  await page.waitForTimeout(300)
+  await page.waitForFunction(() => played.some((s) => !s.loop && s.duration === 2.2))
+  await page.waitForTimeout(800)
+  assert.equal(await page.evaluate(() => played.filter((s) => s.duration === 2.2).length), 1)
   await page.close()
   const phone = await pageFor(390, 844, true)
   assert.equal(await phone.getAttribute('#theme', 'aria-pressed'), 'false')
@@ -158,7 +160,7 @@ try {
   assert.deepEqual(errors, [])
   assert.deepEqual(requests, [])
   console.log(
-    'Chromium · menú, música, pasos, ataque aéreo, teclado, ratón, táctil, ajustes, menús en vivo, extracción, vuelo, mapa y recursos integrados OK',
+    'Chromium · menú, música, pasos, ataque aéreo, teclado, ratón, táctil, ajustes, menús en vivo, extracción, vuelo, viento, paracaídas, mapa y recursos integrados OK',
   )
 } finally {
   await browser?.close()

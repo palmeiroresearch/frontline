@@ -239,6 +239,19 @@ export function hud(
       '#82f2d9',
     )
   }
+  if (a.safeUntil > m.time && !m.training) {
+    const x = small ? 16 : 26,
+      y = small ? 96 : 99
+    rect(g, ink, x, y, 162, 23)
+    label(
+      g,
+      'PROTECCIÓN  ·  ' + (a.safeUntil - m.time).toFixed(1) + ' s',
+      x + 81,
+      y + 11.5,
+      14,
+      '#9dffe1',
+    )
+  }
   const o = nearby(m)
   const hint = a.heal
     ? 'CURANDO…'
