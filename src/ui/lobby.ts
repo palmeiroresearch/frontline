@@ -1,0 +1,480 @@
+import {
+  createElement,
+  Settings,
+  Keyboard,
+  Volume2,
+  VolumeX,
+  SlidersHorizontal,
+  Maximize,
+  Minimize,
+  X,
+  Pause,
+} from 'lucide'
+import { random } from '../core/math'
+import { defaults, difficulties, guns, type Options } from '../game/rules'
+import { surface, timer } from '../view/draw'
+import { weapons } from '../view/sprites'
+import type { Match } from '../game/match'
+import { buy, canBuy } from '../game/inventory'
+import { store } from '../game/rules'
+
+export const el = (id: string) => document.getElementById(id)!
+export const panel = el('panel') as HTMLDialogElement
+const base = {
+  ...defaults,
+  volume: 60,
+  combat: 85,
+  steps: 65,
+  engine: 55,
+  sound: true,
+  detail: 1,
+  weather: 'auto',
+  shake: true,
+  fps: false,
+}
+const clean = { games: 0, wins: 0, kills: 0, best: 0, damage: 0, time: 0 }
+function load<T>(key: string, data: T) {
+  try {
+    return { ...data, ...JSON.parse(localStorage.getItem('frontline.7.' + key) || '{}') } as T
+  } catch {
+    return { ...data }
+  }
+}
+function save(key: string, value: object) {
+  try {
+    localStorage.setItem('frontline.7.' + key, JSON.stringify(value))
+  } catch {
+    /* almacenamiento privado */
+  }
+}
+export const prefs = load('options', base)
+const stats = load('stats', clean)
+
+const button = (id: string, txt: string, css = 'secondary') =>
+  '<button class="' + css + '" id="' + id + '">' + txt + '</button>'
+const range = (id: string, name: string, v: number) =>
+  '<label>' +
+  name +
+  ' <output id="' +
+  id +
+  'Out">' +
+  v +
+  '%</output><input aria-label="' +
+  name +
+  '" type="range" id="' +
+  id +
+  '" value="' +
+  v +
+  '"></label>'
+const toggle = (id: string, name: string, v: boolean) =>
+  '<label>' + name + '<input type="checkbox" id="' + id + '" ' + (v ? 'checked' : '') + '></label>'
+const select = (
+  id: string,
+  name: string,
+  values: (string | number)[],
+  names: string[],
+  v: number | string,
+) =>
+  '<label>' +
+  name +
+  '<select id="' +
+  id +
+  '">' +
+  values
+    .map(
+      (q, i) =>
+        '<option value="' + q + '" ' + (q === v ? 'selected' : '') + '>' + names[i] + '</option>',
+    )
+    .join('') +
+  '</select></label>'
+const input = (id: string) => el(id) as HTMLInputElement
+function icon(id: string, node: Parameters<typeof createElement>[0], label?: string) {
+  el(id).replaceChildren(createElement(node))
+  if (label) {
+    el(id).title = label
+    el(id).setAttribute('aria-label', label)
+  }
+}
+function refresh() {
+  el('details').textContent =
+    prefs.count === 1
+      ? 'Entrenamiento libre'
+      : 'Individual  ·  ' + (prefs.count - 1) + (prefs.count === 2 ? ' bot' : ' bots')
+  icon('sound', prefs.sound ? Volume2 : VolumeX, prefs.sound ? 'Silenciar' : 'Activar sonido')
+  icon(
+    'full',
+    document.fullscreenElement ? Minimize : Maximize,
+    document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa',
+  )
+  save('options', prefs)
+}
+function texture() {
+  const rand = random(47)
+  for (const title of [true, false]) {
+    const g = surface(320, 180)
+    if (title) {
+      g.fillStyle = '#f6f1e3'
+      g.fillRect(0, 0, 320, 180)
+    }
+    for (let i = 0; i < (title ? 6400 : 5000); i++) {
+      const r = rand() ** 5
+      g.fillStyle = 'rgba(10,17,19,' + rand(0.1, title ? 0.83 : 0.18) + ')'
+      g.fillRect(rand(0, 320), rand(0, 180), 0.5 + r * rand(1, 3), rand(0.3, 1.5))
+    }
+    document.documentElement.style.setProperty(
+      title ? '--wear' : '--grit',
+      'url(' + g.canvas.toDataURL() + ')',
+    )
+  }
+  for (let i = 0; i < 43; i++) {
+    const s = document.createElement('i')
+    s.style.cssText =
+      'left:' +
+      rand(0, 99) +
+      '%;bottom:' +
+      rand(-17, 38) +
+      '%;width:' +
+      rand(0.8, 2.5) +
+      'px;height:' +
+      rand(2, 8) +
+      'px;animation-delay:-' +
+      rand(0, 14) +
+      's;animation-duration:' +
+      rand(4, 12) +
+      's'
+    el('embers').append(s)
+  }
+}
+export function close() {
+  panel.close()
+  panel.innerHTML = ''
+}
+let onBack = close
+export function back() {
+  onBack()
+}
+function show(
+  title: string,
+  body: string,
+  returnTo = close,
+  wide = false,
+  sub = 'Frontline',
+  closable = true,
+) {
+  onBack = returnTo
+  panel.oninput = null
+  panel.className = wide ? 'wide' : ''
+  panel.innerHTML =
+    (closable ? '<button class="close" id="dismiss" aria-label="Cerrar"></button>' : '') +
+    '<div class="kicker">' +
+    sub +
+    '</div><h2>' +
+    title +
+    '</h2>' +
+    body
+  if (closable) {
+    icon('dismiss', X)
+    el('dismiss').onclick = back
+  }
+  if (!panel.open) panel.showModal()
+  panel.scrollTop = 0
+}
+function configure() {
+  const options = [1, 2, 10, 20, 40, 60]
+  show(
+    'Configurar partida',
+    '<div class="banner"><b>Isla Bruma</b><p>Battle Royale · Individual</p></div>' +
+      select(
+        'count',
+        'Combatientes',
+        options,
+        options.map((n) =>
+          n === 1 ? 'Solo, sin bots' : 'Tú + ' + (n - 1) + (n === 2 ? ' bot' : ' bots'),
+        ),
+        prefs.count,
+      ) +
+      select('skill', 'Nivel de los bots', [0, 1, 2, 3], difficulties, prefs.skill) +
+      select('pace', 'Cierre de zona', [0.6, 1, 1.5], ['Rápido', 'Normal', 'Lento'], prefs.pace) +
+      toggle('flight', 'Iniciar en el avión', prefs.flight) +
+      '<p id="hint"></p>' +
+      button('accept', 'Confirmar', 'cta'),
+  )
+  const hint = () => {
+    const alone = +input('count').value === 1
+    input('pace').disabled = input('skill').disabled = alone
+    el('hint').textContent = alone
+      ? 'Prueba el equipo con $25 000 y todos los apoyos, sin rivales ni cierre de zona.'
+      : 'Sobrevive al cierre de la zona. Gana el último combatiente en pie.'
+  }
+  hint()
+  el('count').onchange = hint
+  el('accept').onclick = () => {
+    prefs.count = +input('count').value
+    prefs.skill = +input('skill').value
+    prefs.pace = +input('pace').value
+    prefs.flight = input('flight').checked
+    refresh()
+    close()
+  }
+}
+function settings(ret = close) {
+  show(
+    'Ajustes',
+    toggle('audio', 'Activar sonido', prefs.sound) +
+      range('volume', 'Volumen general', prefs.volume) +
+      range('combat', 'Combate', prefs.combat) +
+      range('steps', 'Pasos', prefs.steps) +
+      range('engine', 'Motores', prefs.engine) +
+      select(
+        'detail',
+        'Calidad gráfica',
+        [0, 1, 2],
+        ['Rendimiento', 'Equilibrada', 'Alta'],
+        prefs.detail,
+      ) +
+      select(
+        'weather',
+        'Clima',
+        ['auto', 'clear', 'rain', 'fog'],
+        ['Dinámico', 'Despejado', 'Lluvia', 'Niebla'],
+        prefs.weather,
+      ) +
+      toggle('shake', 'Vibración de cámara', prefs.shake) +
+      toggle('fps', 'Mostrar FPS', prefs.fps) +
+      '<div class="stack">' +
+      button('ok', 'Listo', 'cta') +
+      button('reset', 'Restaurar ajustes') +
+      '</div>',
+    ret,
+  )
+  panel.oninput = () => {
+    for (const k of ['volume', 'combat', 'steps', 'engine'] as const) {
+      prefs[k] = +input(k).value
+      el(k + 'Out').textContent = prefs[k] + '%'
+    }
+    prefs.sound = input('audio').checked
+    prefs.detail = +input('detail').value
+    prefs.weather = input('weather').value
+    prefs.shake = input('shake').checked
+    prefs.fps = input('fps').checked
+    refresh()
+  }
+  el('ok').onclick = back
+  el('reset').onclick = () => {
+    const { count, skill, pace, flight } = prefs
+    Object.assign(prefs, base, { count, skill, pace, flight })
+    refresh()
+    settings(ret)
+  }
+}
+const keys = [
+  ['WASD', 'Movimiento'],
+  ['Espacio', 'Saltar / paracaídas'],
+  ['Ratón', 'Apuntar'],
+  ['Clic izquierdo', 'Disparar / lanzar'],
+  ['Clic derecho', 'Afinar puntería'],
+  ['R', 'Recargar'],
+  ['Mayús', 'Correr'],
+  ['C', 'Deslizar'],
+  ['E', 'Interactuar / comprar'],
+  ['V', 'Entrar o salir de vehículo'],
+  ['1 · 2 · Q', 'Cambiar arma'],
+  ['H', 'Usar botiquín'],
+  ['G · F · X', 'Granada / flash / humo'],
+  ['4', 'Activar UAV'],
+  ['5 · 6 · 7', 'Mortero / avión / drones'],
+  ['T', 'Girar ataque aéreo'],
+  ['M', 'Mapa táctico'],
+  ['Clic en mapa', 'Marcar destino'],
+  ['Esc', 'Cancelar / pausa'],
+  ['O', 'Ajustes'],
+]
+function controls(ret = close) {
+  show(
+    'Controles',
+    '<div class="grid">' +
+      keys.map(([key, txt]) => '<div class="control">' + txt + '<kbd>' + key + '</kbd></div>').join('') +
+      '</div><p>En pantalla táctil, arrastra a la izquierda para moverte y a la derecha para apuntar y disparar. Las cajas equipan tu primera arma. Recoges automáticamente munición, blindaje, dinero y botiquines. En el mapa, el círculo blanco indica la próxima zona segura.</p>',
+    ret,
+    true,
+  )
+}
+function cards(list: (number | string)[][]) {
+  return (
+    '<div class="cards">' +
+    list.map(([n, t]) => '<article><strong>' + n + '</strong><p>' + t + '</p></article>').join('') +
+    '</div>'
+  )
+}
+function arsenal() {
+  show(
+    'Arsenal',
+    '<div class="cards weapons">' +
+      guns
+        .map(
+          (g, i) =>
+            '<article><h3>' +
+            g.name +
+            '</h3><p>' +
+            g.type +
+            '</p><img alt="' +
+            g.name +
+            '" src="' +
+            weapons[i].toDataURL() +
+            '"><p>Daño ' +
+            g.dmg +
+            (g.pellets > 1 ? ' × ' + g.pellets : '') +
+            ' · Cargador ' +
+            g.mag +
+            '</p></article>',
+        )
+        .join('') +
+      '</div><p>Saltas con la Víbora. Busca las demás armas en las cajas y estaciones de compra de Isla Bruma.</p>',
+    close,
+    true,
+  )
+}
+export function lobby(start: (o: Options) => void) {
+  texture()
+  refresh()
+  icon('settings', Settings)
+  icon('tune', SlidersHorizontal)
+  icon('pause', Pause)
+  el('controls').prepend(createElement(Keyboard))
+  el('full').onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      show(
+        'Pantalla completa',
+        '<p>Este navegador no permite ampliar la vista. Abre el juego en una pestaña independiente.</p>',
+      )
+    }
+  }
+  document.addEventListener('fullscreenchange', refresh)
+  el('sound').onclick = () => {
+    prefs.sound = !prefs.sound
+    refresh()
+  }
+  el('configure').onclick = configure
+  el('play').onclick = () => el('start').focus()
+  el('start').onclick = () =>
+    start({ count: prefs.count, skill: prefs.skill, pace: prefs.pace, flight: prefs.flight })
+  el('controls').onclick = () => controls()
+  el('settings').onclick = () => settings()
+  el('arsenal').onclick = arsenal
+  el('stats').onclick = () =>
+    show(
+      'Estadísticas',
+      cards([
+        [stats.games, 'Partidas'],
+        [stats.wins, 'Victorias'],
+        [stats.kills, 'Bajas'],
+        [stats.best, 'Récord de bajas'],
+        [stats.damage, 'Daño total'],
+        [timer(stats.time), 'Tiempo en combate'],
+      ]) + '<p>Resultados de partidas completadas en este navegador. El entrenamiento no cuenta.</p>',
+    )
+  panel.oncancel = (e) => {
+    e.preventDefault()
+    back()
+  }
+  panel.addEventListener('click', (e) => {
+    if (e.target === panel) {
+      const b = panel.getBoundingClientRect()
+      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) back()
+    }
+  })
+}
+export function pause(resume: () => void, leave: () => void, option = false) {
+  const draw = () => pause(resume, leave)
+  if (option) return settings(draw)
+  show(
+    'En pausa',
+    '<div class="stack">' +
+      button('resume', 'Continuar', 'cta') +
+      button('keys', 'Controles') +
+      button('options', 'Ajustes') +
+      button('exit', 'Volver al menú') +
+      '</div>',
+    resume,
+  )
+  el('resume').onclick = resume
+  el('keys').onclick = () => controls(draw)
+  el('options').onclick = () => settings(draw)
+  el('exit').onclick = () => {
+    show(
+      '¿Salir de la partida?',
+      '<p>Perderás el progreso de esta partida.</p><div class="stack">' +
+        button('leave', 'Salir al menú', 'cta') +
+        button('cancel', 'Volver') +
+        '</div>',
+      draw,
+    )
+    el('leave').onclick = leave
+    el('cancel').onclick = draw
+  }
+}
+export function shopping(m: Match, resume: () => void) {
+  show(
+    'Estación de compra',
+    '<div class="shop">' +
+      store
+        .map(
+          (s) =>
+            '<button id="buy' +
+            s.id +
+            '" ' +
+            (canBuy(m, s.id) ? '' : 'disabled') +
+            '>' +
+            s.label +
+            ' <em>$' +
+            s.cost +
+            '</em></button>',
+        )
+        .join('') +
+      '</div>' +
+      button('end', 'Volver', 'cta'),
+    resume,
+    true,
+    'Saldo · $' + m.player.cash,
+  )
+  el('end').onclick = resume
+  for (const s of store)
+    el('buy' + s.id).onclick = () => {
+      buy(m, s.id)
+      shopping(m, resume)
+    }
+}
+export function result(m: Match, replay: () => void, leave: () => void) {
+  const p = m.player
+  if (!m.training) {
+    stats.games++
+    stats.wins += Number(p.hp > 0)
+    stats.kills += p.kills
+    stats.damage += Math.round(p.damage)
+    stats.time += m.time
+    stats.best = Math.max(stats.best, p.kills)
+    save('stats', stats)
+  }
+  show(
+    m.training ? 'Fin de práctica' : p.hp ? 'Victoria' : 'Eliminado',
+    cards([
+      [m.training ? '—' : '#' + m.rank + ' / ' + m.options.count, 'Posición'],
+      [p.kills, 'Bajas'],
+      [Math.round(p.damage), 'Daño'],
+      [timer(m.time), 'Supervivencia'],
+    ]) +
+      '<div class="stack">' +
+      button('again', 'Volver a jugar', 'cta') +
+      button('leave', 'Menú principal') +
+      '</div>',
+    leave,
+    false,
+    'Isla Bruma',
+    false,
+  )
+  el('again').onclick = replay
+  el('leave').onclick = leave
+}

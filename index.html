@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0c1416" />
+    <title>FRONTLINE — Isla Bruma</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff6823' d='M1 33 12 6h7L8 33zm10 0L22 6h7L18 33zm10 0L32 6h7L28 33z'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <main id="lobby">
+      <div id="embers" aria-hidden="true"></div>
+      <header>
+        <svg class="logo" viewBox="0 0 60 42" aria-label="Frontline">
+          <path fill="currentColor" d="M0 39 15 3h12L12 39zm17 0L32 3h12L29 39zm17 0L49 3h11L45 39z" />
+        </svg>
+        <nav>
+          <button id="play" class="active">Jugar</button>
+          <button id="arsenal">Arsenal</button>
+          <button id="stats">Estadísticas</button>
+        </nav>
+        <aside>
+          <button id="sound" title="Silenciar" aria-label="Silenciar"></button>
+          <button id="full" title="Pantalla completa" aria-label="Pantalla completa"></button>
+          <button id="settings" title="Ajustes" aria-label="Ajustes"></button>
+        </aside>
+      </header>
+      <section id="menu">
+        <div class="eyebrow"><i></i> Battle Royale</div>
+        <h1>FRONTLINE</h1>
+        <button id="configure" title="Configurar partida" aria-label="Configurar partida">
+          <span class="thumb"></span>
+          <span class="desc"><b>Isla Bruma</b><small id="details"></small></span>
+          <span id="tune"></span>
+        </button>
+        <button class="cta" id="start">
+          <svg viewBox="0 0 32 32" aria-hidden="true" class="chute">
+            <path fill="currentColor" d="M1 15A15 14 0 0 1 31 15Q27 11 23 15Q16 11 9 15Q5 11 1 15" />
+            <path
+              stroke="currentColor"
+              fill="none"
+              stroke-width="1.6"
+              d="M2 14 14 26M30 14 18 26M9 14 15 26M23 14 17 26"
+            />
+            <path stroke="#ff732c" fill="none" stroke-width="1.1" d="M8 14Q9 4 16 1Q23 4 24 14" />
+            <rect fill="currentColor" x="12.5" y="24" width="7" height="7" rx="1" />
+          </svg>
+          Desplegar
+          <svg viewBox="0 0 34 30" class="arrows" aria-hidden="true">
+            <path
+              d="m4 4 9 11-9 11m12-22 9 11-9 11"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="5"
+            />
+          </svg>
+        </button>
+      </section>
+      <footer>
+        <span><i class="dot"></i> Modo local</span><span>v7.0.0</span
+        ><button id="controls">Controles</button>
+      </footer>
+    </main>
+    <section id="game" hidden>
+      <canvas id="field" aria-label="Campo de batalla"></canvas>
+      <button id="pause" aria-label="Pausar partida" title="Pausa (Esc)"></button>
+      <div id="touch"></div>
+    </section>
+    <dialog id="panel"></dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

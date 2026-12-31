@@ -1,0 +1,245 @@
+import { angle, dist, offset, xy, type Point } from '../core/math'
+import { district } from '../game/island'
+import { nearby } from '../game/inventory'
+import type { Match } from '../game/match'
+import { gear, guns } from '../game/rules'
+import {
+  circle,
+  ink,
+  label,
+  line,
+  mono,
+  orange,
+  place,
+  poly,
+  rect,
+  stamp,
+  timer,
+  type Ctx,
+} from './draw'
+import { weapons } from './sprites'
+import { drawMap } from './map'
+export function hud(
+  g: Ctx,
+  m: Match,
+  im: HTMLCanvasElement,
+  w: number,
+  h: number,
+  pointer: Point,
+  hit: number,
+  touch: boolean,
+) {
+  const ratio = Math.min(1, w / 430, h / 440)
+  if (ratio < 1) {
+    g.save()
+    g.scale(ratio, ratio)
+    pointer = xy(pointer.x / ratio, pointer.y / ratio)
+    w /= ratio
+    h /= ratio
+  }
+  const a = m.player,
+    gun = a.current,
+    z = m.zone,
+    mid = w / 2,
+    small = h < 520 || w < 790
+  const s = Math.min(172, w * 0.213, h * 0.246)
+  drawMap(g, m, im, w, h, true)
+  label(g, (touch ? '' : 'M   /   ') + district(a).toUpperCase(), w - 17 - s / 2, s + 27, 13)
+  rect(g, ink, 16, 16, small ? 154 : 210, 46)
+  rect(g, orange, 16, 16, 4, 46)
+  label(g, m.training ? 'LIBRE' : String(m.alive), 33, 38, 24, '#fff5dc', 'left', stamp)
+  if (!m.training) label(g, 'VIVOS', 68, 40, 15, '#ced6cb', 'left')
+  label(g, a.kills + (a.kills === 1 ? '  BAJA' : '  BAJAS'), small ? 160 : 208, 39, 16, orange, 'right')
+  if (!m.training) {
+    rect(g, ink, 16, 64, small ? 154 : 210, 27)
+    label(
+      g,
+      (z.closing ? 'CIERRE ' : 'ZONA 0' + (z.stage + 1) + '  ') + timer(z.left),
+      31,
+      78,
+      13,
+      '#b3e3ff',
+      'left',
+      mono,
+    )
+  }
+  if (m.leader && !small)
+    label(
+      g,
+      'LÍDER   ' + m.leader.name.toUpperCase() + '  /  ' + m.leader.kills,
+      19,
+      110,
+      14,
+      '#ffdd99',
+      'left',
+      '700 "Barlow Condensed"',
+      3,
+    )
+  if (m.mission)
+    label(
+      g,
+      'OBJETIVO   ' + m.mission.target.name + ' · ' + timer(m.mission.left),
+      19,
+      134,
+      15,
+      '#ffdb79',
+      'left',
+      '700 "Barlow Condensed"',
+      3,
+    )
+  if (!small)
+    m.feed.forEach((l, i) => {
+      if (m.time - l.at < 4) label(g, l.text, w - 18, s + 63 + i * 21, 13, '#fff3d6', 'right', mono, 4)
+    })
+  if (m.uav)
+    label(
+      g,
+      'UAV · ' + Math.ceil(m.uav) + ' s',
+      w - 18,
+      s + 144,
+      15,
+      '#b6ef96',
+      'right',
+      '700 "Barlow Condensed"',
+      3,
+    )
+  if (!small) {
+    const bearing = ((a.angle * 180) / Math.PI + 450) % 360
+    rect(g, ink, mid - 142, 16, 284, 40)
+    for (let j = -3; j <= 3; j++) {
+      const n = (Math.round(bearing / 15) * 15 + 360 + 15 * j) % 360
+      label(
+        g,
+        ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][n / 45] || String(n),
+        mid + j * 39,
+        34,
+        14,
+        j ? '#d6dbd8' : orange,
+      )
+    }
+    poly(g, orange, mid - 5, 52, mid + 5, 52, mid, 46)
+  }
+  const y = touch ? 95 : h - 26,
+    bar = small ? 150 : 230
+  rect(g, ink, 16, touch ? y : y - 75, bar + 24, 84)
+  const top = touch ? y + 16 : y - 59
+  label(g, '+  ' + Math.ceil(a.hp), 28, top, 20, a.hp < 35 ? '#ff6f50' : '#fff8eb', 'left')
+  label(g, '$' + a.cash, bar + 28, top, 16, '#a6f1b5', 'right')
+  rect(g, '#4c5351', 28, top + 16, bar, 9)
+  rect(g, '#e0efd2', 28, top + 16, (bar * a.hp) / 100, 9)
+  rect(g, '#4c5351', 28, top + 29, bar, 6)
+  rect(g, '#76cbff', 28, top + 29, (bar * a.armor) / 100, 6)
+  rect(g, orange, 28, top + 38, (bar * a.stamina) / 100, 2)
+  label(g, (touch ? '' : '[H]  ') + 'BOTIQUÍN ×' + a.med, 28, top + 54, 13, '#dee6da', 'left')
+  if (!small) label(g, 'BLINDAJE ' + Math.ceil(a.armor), bar + 28, top + 54, 13, '#97d7ff', 'right')
+  const x = w - (small ? 202 : 259),
+    ay = touch ? s + 43 : h - 102
+  rect(g, ink, x, ay, w - x - 16, 86)
+  label(
+    g,
+    a.car ? (a.car.boat ? 'LANCHA' : 'TODOTERRENO') : guns[gun.id].name.toUpperCase(),
+    x + 13,
+    ay + 16,
+    17,
+    orange,
+    'left',
+  )
+  label(g, String(a.car ? Math.ceil(a.car.hp) : gun.ammo), x + 13, ay + 46, 29, '#fff9e8', 'left', stamp)
+  if (!a.car) {
+    label(g, '/ ' + gun.stock, x + 51, ay + 51, 16, '#e1e4d9', 'left')
+    g.save()
+    g.globalAlpha = 0.88
+    g.filter = 'brightness(2.3)'
+    g.drawImage(weapons[gun.id], w - (small ? 101 : 158), ay + 13, small ? 79 : 133, 43)
+    g.restore()
+  }
+  const other = a.guns[1 - a.slot]
+  label(
+    g,
+    a.car
+      ? touch
+        ? 'SALIR'
+        : '[V] SALIR'
+      : gun.reload
+        ? 'RECARGANDO…'
+        : !gun.ammo
+          ? 'SIN MUNICIÓN'
+          : other
+            ? (touch ? '' : '[Q]  ') + guns[other.id].name.toUpperCase()
+            : touch
+              ? 'BUSCAR ARMA'
+              : '[E]  BUSCAR ARMA',
+    x + 13,
+    ay + 72,
+    13,
+    '#d5dddd',
+    'left',
+  )
+  if (gun.reload) rect(g, orange, x, ay + 83, (w - x - 16) * (1 - gun.reload / guns[gun.id].reload), 3)
+  if (!small && !touch) {
+    const d = Math.min(71, (w - 562) / 7)
+    if (d >= 39)
+      gear.forEach((it, i) => {
+        const l = mid + d * (i - 3.5),
+          active = m.selected === i
+        rect(g, active ? orange : ink, l, h - 72, d - 3, 56)
+        const c = a.inventory[i] ? (active ? '#121b1d' : '#fff5dc') : '#98a1a1'
+        label(g, it.key, l + 9, h - 57, 15, active ? '#131a1d' : orange)
+        label(g, String(a.inventory[i]), l + d - 14, h - 57, 15, c)
+        label(
+          g,
+          ['FRAG', 'FLASH', 'HUMO', 'UAV', 'MORT.', 'AIRE', 'DRON'][i],
+          l + d / 2 - 2,
+          h - 34,
+          d < 48 ? 11 : 14,
+          c,
+        )
+      })
+  }
+  if (m.marker) {
+    const dir = angle(a, m.marker),
+      q = offset(xy(mid, h / 2), Math.min(dist(a, m.marker), h * 0.31), dir)
+    label(
+      g,
+      '◆ ' + Math.ceil(dist(a, m.marker) / 4) + ' m',
+      q.x,
+      q.y,
+      15,
+      '#8ef9ff',
+      'center',
+      '700 "Barlow Condensed"',
+      3,
+    )
+  }
+  const o = nearby(m)
+  const hint = a.heal
+    ? 'CURANDO…'
+    : m.selected >= 0
+      ? 'CLIC  /  ' + gear[m.selected].name.toUpperCase() + (m.selected === 5 ? '   [T] GIRAR' : '')
+      : o
+        ? '[E]  ' + o.label.toUpperCase()
+        : !a.car && m.vehicle(a)
+          ? '[V]  SUBIR'
+          : m.until > m.time
+            ? m.message
+            : ''
+  if (hint) {
+    const y = small ? h * 0.69 : h * 0.68
+    rect(g, ink, mid - 145, y - 16, 290, 32)
+    label(g, touch ? hint.replace(/\[[A-Z]\] /g, '').replace('CLIC', 'DESLIZA') : hint, mid, y, 16)
+  }
+  if (!m.training && z.outside(a))
+    label(g, '¡FUERA DE LA ZONA!', mid, 100, 23, '#ff8752', 'center', '700 "Barlow Condensed"', 4)
+  if (!touch || m.selected >= 0) {
+    const { x, y } = pointer
+    for (let i = 0; i < 4; i++) {
+      place(g, xy(x, y), (i * Math.PI) / 2)
+      line(g, '#101317', 4, 6, 0, 14, 0)
+      line(g, '#fff8e7', 2, 6, 0, 14, 0)
+      if (hit > 0) line(g, orange, 3, 5, 5, 11, 11)
+      g.restore()
+    }
+    circle(g, orange, x, y, 2)
+  }
+  if (ratio < 1) g.restore()
+}
