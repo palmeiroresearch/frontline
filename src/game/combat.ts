@@ -28,7 +28,7 @@ export function fire(m: Match, a: Actor, focused = false) {
   a.shotAt = m.time
   const spread =
     g.spread * (focused ? 0.48 : 1) * (a.speed > 165 ? 1.7 : 1) +
-    (a.id ? [0.23, 0.137, 0.083, 0.041][a.skill] : 0)
+    (!a.human ? [0.23, 0.137, 0.083, 0.041][a.skill] : 0)
   m.event('shot', a, w.id)
   for (let i = 0; i < g.pellets; i++) {
     const dir = a.angle + m.rng(-spread, spread)
@@ -63,17 +63,20 @@ export function hurt(m: Match, a: Actor, amount: number, by?: Actor, shield = tr
     a.car = undefined
   }
   m.alive--
-  if (a === m.player) m.rank = m.alive + 1
+  if (a.human) {
+    m.seats[a.id].rank = m.alive + 1
+    m.seats[a.id].shopping = false
+  }
   if (by && by !== a) {
     by.kills++
     by.cash += 500
-    if (by === m.player) {
-      m.note('Baja · ' + a.name + '  +$500')
+    if (by.human) {
+      m.note('Baja · ' + a.name + '  +$500', by)
       m.event('kill', by)
       for (const [i, n] of [3, 5, 8, 12].entries())
         if (by.kills % n === 0) {
           by.inventory[3 + i] = Math.min(gear[3 + i].max, by.inventory[3 + i] + 1)
-          m.note('Racha · ' + gear[i + 3].name)
+          m.note('Racha · ' + gear[i + 3].name, by)
         }
     }
   }
@@ -83,12 +86,13 @@ export function hurt(m: Match, a: Actor, amount: number, by?: Actor, shield = tr
   })
   if (m.feed.length > 3) m.feed.pop()
   m.loot.push({ kind: 'weapon', x: a.x, y: a.y, gun: a.current }, { kind: 'cash', x: a.x + 7, y: a.y })
-  if (m.mission?.target === a) {
-    if (by === m.player) {
-      by.cash += m.mission.pay
-      m.note('Contrato completado +$' + m.mission.pay)
-    } else m.note('Contrato perdido')
-    m.mission = undefined
+  for (const [id, seat] of m.seats.entries()) {
+    if (seat.mission?.target !== a) continue
+    if (by && by.id === id) {
+      by.cash += seat.mission.pay
+      m.note('Contrato completado +$' + seat.mission.pay, by)
+    } else m.note('Contrato perdido', m.actors[id])
+    seat.mission = undefined
   }
 }
 function hitCar(m: Match, v: Car, dmg: number, owner: Actor) {

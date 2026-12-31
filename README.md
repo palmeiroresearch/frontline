@@ -1,4 +1,4 @@
-# Frontline 7.3 · Isla Bruma
+# Frontline 7.4 · Isla Bruma
 
 Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca una ruta hasta la próxima zona segura. Gana el último combatiente en pie.
 
@@ -6,11 +6,21 @@ Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca
 
 ## Jugar
 
-[Abrir Frontline en Cloudflare](https://frontline.palmeiro-research.workers.dev/)
+[Jugar en PalmeiroMed](https://frontline.palmeiromed.com/) · [Edición ligera](https://frontline.palmeiromed.com/ligero) · [Enlace de Pages](https://frontline-bruma.pages.dev/) · [Enlace de Workers](https://frontline.palmeiro-research.workers.dev/) · [Probar conexión](https://frontline.palmeiromed.com/prueba)
 
-La versión 7 funciona **en local, con una persona por partida**. En el menú, pulsa la tarjeta **Isla Bruma** para elegir entre entrenamiento y partidas de 2, 10, 20, 40 o 60 combatientes en total. También puedes cambiar la dificultad, el ritmo de la zona y el inicio en avión. El modo predeterminado incluye 39 bots.
+**Desplegar** inicia una partida individual. **Servidor** permite conectarse a una sala privada que esté en marcha. La edición ligera conserva la jugabilidad y sustituye la portada por un mapa generado en el navegador. Usa menos datos al omitir la música y varias grabaciones. Para instalar la PWA elige la versión completa. Cada dominio mantiene su propia caché y su propio almacenamiento local.
+
+Para jugar en local, pulsa la tarjeta **Isla Bruma** para elegir entre entrenamiento y partidas de 2, 10, 20, 40 o 60 combatientes en total. También puedes cambiar la dificultad, el ritmo de la zona y el inicio en avión. El modo predeterminado incluye 39 bots.
 
 En entrenamiento empiezas con 25 000 créditos y todos los apoyos. Desactiva el avión para aparecer cerca de la estación de Ciudadela. Explora sin límite de tiempo y usa el menú de partida para volver al menú.
+
+### Partidas privadas
+
+El [servidor dedicado](docs/servidor.md) usa Node.js 24, WebSocket y SQLite. Incluye el mismo motor de partida que el juego individual. El anfitrión elige el cupo, el mínimo de personas, el relleno con bots, la dificultad, el vuelo, el ritmo y la espera para reconectar.
+
+Para una prueba en el mismo equipo ejecuta `npm ci`, `npm run build` y `npm run server`. Entra en [la sala](http://127.0.0.1:3030/#sala) desde dos perfiles de navegador. El archivo `server/config.json` escucha solo en el equipo local por defecto. La guía explica cómo alojar una sala para amigos y generar el paquete para Windows, macOS y Linux.
+
+El servidor valida las órdenes y calcula los resultados. El menú **Estadísticas** muestra las partidas locales y permite consultar por separado el historial de cada servidor. El entrenamiento queda excluido. No existe todavía clasificación por habilidad.
 
 ### Elegir dónde aterrizar
 
@@ -48,7 +58,7 @@ Para probar el ataque aéreo en entrenamiento, pulsa **6**, apunta lejos de tu p
 
 ### Ejecutar desde el código fuente
 
-Usa Node.js 22.12 o superior y npm. El desarrollo y las pruebas se realizaron con Node.js 24.
+Usa Node.js 24 LTS y npm. El servidor utiliza SQLite integrado en Node.js.
 
 ```sh
 npm ci
@@ -107,9 +117,11 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 | `src/audio/` | Tema del menú, banco de pasos y botones, viento, paracaídas, caza e impactos |
 | `src/view/` | Terreno, sprites, efectos, radar, HUD y audio |
 | `src/ui/` | Menús, controles y preferencias |
+| `server/` | Sala, reloj de simulación, validación de mensajes, visibilidad y resultados en SQLite |
+| `src/net/`, `src/ui/online.ts` | Protocolo WebSocket, interpolación, acceso y espera |
 | `src/main.ts` | Ciclo del navegador, menús en vivo, extracción y reinicio |
 
-Lee el [análisis de la reescritura](docs/diseno.md) y el [plan de servidor dedicado](docs/servidor.md) antes de modificar la simulación.
+Lee el [análisis de la reescritura](docs/diseno.md) y la [guía del servidor dedicado](docs/servidor.md) antes de modificar la simulación.
 
 ### Verificación
 
@@ -117,11 +129,14 @@ Lee el [análisis de la reescritura](docs/diseno.md) y el [plan de servidor dedi
 npm test
 npm run bench
 npm run build
+npm run test:online
 npm run test:controls
 npm run test:browser
 npm run test:pwa
 ```
 
-Las tres últimas pruebas usan Playwright. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
+Las cuatro últimas pruebas usan Playwright. La prueba multijugador abre dos clientes y contrasta la victoria registrada con el historial local. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
+
+Después de publicar, ejecuta `npm run test:access` para comprobar el dominio público con Chromium. La prueba simula 512 kbit/s y 180 ms de latencia, entra en la edición ligera y verifica que el diagnóstico de las tres direcciones mide la red incluso con la PWA activa. La simulación no reproduce la ruta de un proveedor concreto.
 
 Las ilustraciones del menú se crearon para Frontline. Los sprites y efectos se dibujan en Canvas 2D. Web Audio mezcla la música y los efectos originales creados con Sound con los sonidos de combate sintetizados en el navegador. Los iconos proceden de Lucide y las fuentes Anton, Barlow, Barlow Condensed e IBM Plex Mono se distribuyen mediante Fontsource.

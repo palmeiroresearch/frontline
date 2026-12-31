@@ -49,10 +49,10 @@ export function open(m: Match, a: Actor, item: Item) {
   a.inventory[Math.floor(m.rng(0, item.rare ? 5 : 3))]++
   if (!a.guns[0]) {
     equip(a, w, m)
-    if (!a.id) m.note('Caja · ' + guns[w.id].name + ' equipada')
+    if (a.human) m.note('Caja · ' + guns[w.id].name + ' equipada', a)
   } else {
     m.loot.push({ x: item.x, y: item.y, kind: 'weapon', gun: w })
-    if (!a.id) m.note('Caja · blindaje y créditos')
+    if (a.human) m.note('Caja · blindaje y créditos', a)
   }
   m.event('pickup', a)
 }
@@ -75,8 +75,8 @@ export function collect(m: Match, a: Actor) {
     if (item.kind === 'armor') a.armor = Math.min(100, a.armor + 40)
     if (item.kind === 'med') a.med++
     if (item.kind === 'ammo') a.current.stock += guns[a.current.id].mag * 2
-    if (!a.id) {
-      m.note({ cash: '+$400', armor: 'Blindaje', med: '+1 botiquín', ammo: 'Munición' }[item.kind])
+    if (a.human) {
+      m.note({ cash: '+$400', armor: 'Blindaje', med: '+1 botiquín', ammo: 'Munición' }[item.kind], a)
       m.event('pickup', a)
     }
   }
@@ -132,7 +132,7 @@ export function interact(m: Match) {
     if (i.kind === 'shop') m.shopping = true
     if (i.kind === 'contract') {
       if (m.mission) return m.note('Ya tienes un contrato')
-      const live = m.actors.filter((b) => b.id && b.hp > 0).sort((a, b) => b.kills - a.kills)
+      const live = m.actors.filter((b) => b !== a && b.hp > 0).sort((a, b) => b.kills - a.kills)
       if (!live.length) return m.note('Sin objetivos')
       const target = live[i.rare ? 0 : Math.floor(m.rng(0, live.length))]
       i.used = true

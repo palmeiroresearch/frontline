@@ -1,0 +1,17 @@
+{
+  "name": "Isla Bruma",
+  "host": "127.0.0.1",
+  "port": 3030,
+  "capacity": 40,
+  "minHumans": 1,
+  "fillBots": true,
+  "countdown": 8,
+  "skill": 1,
+  "pace": 1,
+  "flight": true,
+  "snapshotHz": 15,
+  "reconnectSeconds": 20,
+  "maxConnections": 80,
+  "allowedOrigins": [],
+  "database": "frontline.sqlite"
+}

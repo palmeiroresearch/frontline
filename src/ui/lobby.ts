@@ -256,6 +256,7 @@ function settings(ret = close) {
       '</div>',
     ret,
   )
+  if (import.meta.env.MODE === 'lite') el('music').closest('label')?.setAttribute('hidden', '')
   panel.oninput = (event) => {
     for (const k of ['volume', 'music', 'buttons', 'combat', 'steps', 'engine'] as const) {
       prefs[k] = +input(k).value
@@ -344,7 +345,17 @@ function arsenal() {
     true,
   )
 }
-export function lobby(start: (o: Options) => void) {
+export function statCards(s: typeof clean) {
+  return cards([
+    [s.games, 'Partidas'],
+    [s.wins, 'Victorias'],
+    [s.kills, 'Bajas'],
+    [s.best, 'Récord de bajas'],
+    [s.damage, 'Daño total'],
+    [timer(s.time), 'Tiempo en combate'],
+  ])
+}
+export function lobby(start: (o: Options) => void, serverStats: () => void) {
   texture()
   refresh()
   icon('settings', Settings)
@@ -374,18 +385,18 @@ export function lobby(start: (o: Options) => void) {
   el('controls').onclick = () => controls()
   el('settings').onclick = () => settings()
   el('arsenal').onclick = arsenal
-  el('stats').onclick = () =>
+  el('stats').onclick = () => {
     show(
-      'Estadísticas',
-      cards([
-        [stats.games, 'Partidas'],
-        [stats.wins, 'Victorias'],
-        [stats.kills, 'Bajas'],
-        [stats.best, 'Récord de bajas'],
-        [stats.damage, 'Daño total'],
-        [timer(stats.time), 'Tiempo en combate'],
-      ]) + '<p>Resultados de partidas completadas en este navegador. El entrenamiento no cuenta.</p>',
+      'Estadísticas locales',
+      statCards(stats) +
+        '<p>Solo partidas individuales de este navegador. El entrenamiento y las partidas en servidores quedan fuera.</p>' +
+        button('serverStats', 'Consultar un servidor'),
+      close,
+      false,
+      'Este dispositivo',
     )
+    el('serverStats').onclick = serverStats
+  }
   panel.oncancel = (e) => {
     e.preventDefault()
     back()
@@ -428,7 +439,7 @@ export function gameMenu(resume: () => void, leave: () => void, option = false, 
     el('cancel').onclick = draw
   }
 }
-export function shopping(m: Match, resume: () => void) {
+export function shopping(m: Match, resume: () => void, request?: (id: number) => void) {
   show(
     'Estación de compra',
     '<div class="shop">' +
@@ -450,12 +461,13 @@ export function shopping(m: Match, resume: () => void) {
       button('end', 'Volver', 'cta'),
     resume,
     true,
-    '<span id="balance">Saldo · $' + m.player.cash + '</span>',
+    '<span id="balance">Saldo · $' + Number(m.player.cash) + '</span>',
   )
   el('end').onclick = resume
   for (const s of store)
     el('buy' + s.id).onclick = () => {
-      buy(m, s.id)
+      if (request) request(s.id)
+      else buy(m, s.id)
       liveStatus(m)
     }
 }
@@ -486,7 +498,7 @@ export function liveStatus(m: Match) {
 }
 export function recordResult(m: Match) {
   const p = m.player
-  if (!m.training) {
+  if (!m.training && !m.online) {
     stats.games++
     stats.wins += Number(p.hp > 0)
     stats.kills += p.kills
@@ -501,18 +513,18 @@ export function result(m: Match, replay: () => void, leave: () => void) {
   show(
     m.training ? 'Fin de práctica' : p.hp ? 'La isla es tuya' : 'Eliminado',
     cards([
-      [m.training ? '—' : '#' + m.rank + ' / ' + m.options.count, 'Posición'],
-      [p.kills, 'Bajas'],
+      [m.training ? '—' : '#' + Number(m.rank) + ' / ' + Number(m.options.count), 'Posición'],
+      [Number(p.kills), 'Bajas'],
       [Math.round(p.damage), 'Daño'],
-      [timer(m.time), 'Supervivencia'],
+      [timer(Number(m.time)), 'Supervivencia'],
     ]) +
       '<div class="stack">' +
-      button('again', 'Volver a jugar', 'cta') +
+      button('again', m.online ? 'Volver al servidor' : 'Volver a jugar', 'cta') +
       button('leave', 'Menú principal') +
       '</div>',
     leave,
     false,
-    p.hp ? 'Extracción completa · Isla Bruma' : 'Isla Bruma',
+    (m.online ? 'Servidor · ' : '') + (p.hp ? 'Extracción completa · Isla Bruma' : 'Isla Bruma'),
     false,
   )
   el('again').onclick = replay

@@ -1,28 +1,35 @@
 {
   "name": "frontline",
-  "version": "7.3.0",
+  "version": "7.4.0",
   "description": "Frontline • Battle royale cenital para navegador",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --mode lite",
     "preview": "vite preview",
     "test": "tsx --test test/*.test.ts",
     "bench": "tsx test/benchmark.ts",
     "test:browser": "node test/browser.mjs",
     "test:pwa": "node test/pwa.mjs",
-    "test:controls": "node test/controls.mjs"
+    "test:controls": "node test/controls.mjs",
+    "server": "tsx server/index.ts server/config.json",
+    "server:build": "node server/build.mjs",
+    "test:online": "tsx test/online.mjs",
+    "test:access": "node test/access.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "^6.0.2",
     "@fontsource/barlow": "^6.0.2",
     "@fontsource/barlow-condensed": "^6.0.2",
     "@fontsource/ibm-plex-mono": "^6.0.2",
-    "lucide": "^1.98.0"
+    "lucide": "^1.98.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "tsx": "^4.23.18",

@@ -60,6 +60,7 @@ export type Event = Point & {
   source: number
 }
 export class Actor {
+  human = false
   hp = 100
   armor = 0
   cash = 0

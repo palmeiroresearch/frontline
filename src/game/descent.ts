@@ -78,7 +78,7 @@ export function descend(m: Match, a: Actor, i: Input, dt: number) {
     a.x = mix(from.x, to.x, f)
     a.y = mix(from.y, to.y, f)
     a.angle = angle(from, to)
-    if (a.id ? m.time >= a.jumpTime : jump || f >= 1) {
+    if (!a.human ? m.time >= a.jumpTime : jump || f >= 1) {
       a.flight = 'fall'
       a.jumpedAt = m.time
       a.jumpHeading = a.angle
@@ -88,7 +88,7 @@ export function descend(m: Match, a: Actor, i: Input, dt: number) {
     }
     return
   }
-  if (a.flight === 'fall' && (a.altitude <= drop.opening || (!a.id && jump))) {
+  if (a.flight === 'fall' && (a.altitude <= drop.opening || (a.human && jump))) {
     a.flight = 'chute'
     a.openedAt = m.time
     const turn = a.angle + Math.PI / 2
@@ -101,7 +101,7 @@ export function descend(m: Match, a: Actor, i: Input, dt: number) {
   a.sink = mix(a.sink, terminal, 1 - Math.exp(-dt * (fast ? 1.6 : 4.1)))
   const dz = Math.min(a.altitude, dt * a.sink)
   if (a.altitude <= drop.approach && !a.finalApproach) {
-    const aim = a.id ? a.landing : xy(a.x + a.airX * 0.6, a.y + a.airY * 0.6)
+    const aim = !a.human ? a.landing : xy(a.x + a.airX * 0.6, a.y + a.airY * 0.6)
     a.landing = landingSite(m, a, aim)
     a.finalApproach = true
   }
@@ -109,7 +109,7 @@ export function descend(m: Match, a: Actor, i: Input, dt: number) {
     const f = dz / a.altitude
     a.x = mix(a.x, a.landing.x, f)
     a.y = mix(a.y, a.landing.y, f)
-  } else if (a.id) {
+  } else if (!a.human) {
     const t = fast ? 4.8 + (a.altitude - drop.opening) / 175 : a.altitude / 48
     const f = Math.min(1, dt / t)
     a.angle = angle(a, a.landing)
@@ -122,9 +122,9 @@ export function descend(m: Match, a: Actor, i: Input, dt: number) {
     a.finalApproach = false
     a.landedAt = m.time
     a.safeUntil = m.time + drop.protection
-    if (!a.id) {
-      m.releaseFire = i.fire
-      m.note('En tierra · busca suministros')
+    if (a.human) {
+      m.seats[a.id].releaseFire = i.fire
+      m.note('En tierra · busca suministros', a)
     }
   }
 }

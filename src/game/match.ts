@@ -20,6 +20,20 @@ const names =
   'Eco Cobre Niebla Alfa Orión Bravo Risco Delta Vega Yunque Duna Ámbar Morsa Tango Águila Tejo Kilo Río Puma Atlas Cobra Marea Lobo Lanza Halcón Búho Cruz Sable Cima Lince Draco Bronce Sierra Puma Sol Cobalto Nube Rayo Sombra Cuervo Acero Gacela Faro Puma Foxtrot Lima Viento Fresno Hielo Titán Filo Piedra Humo Halcón Llama Vela Azul Zorro Roca'.split(
     ' ',
   )
+// Estado privado de cada persona. Los bots no tienen tienda, avisos ni interfaz.
+export class Seat {
+  mission?: { target: Actor; point: Point; left: number; pay: number; update: number }
+  rank = 0
+  shopping = false
+  message = ''
+  until = 0
+  uav = 0
+  selected = -1
+  rotation = 0
+  releaseFire = false
+  exhausted = false
+}
+
 export class Match {
   readonly map = new Island()
   readonly nav = new Navigator(this.map)
@@ -35,22 +49,83 @@ export class Match {
   readonly flight: { from: Point; to: Point }
   time = 0
   alive = 0
-  rank = 0
   finished = false
-  shopping = false
-  message = ''
-  until = 0
-  uav = 0
-  selected = -1
-  rotation = 0
-  releaseFire = false
   leader?: Actor
-  mission?: { target: Actor; point: Point; left: number; pay: number; update: number }
   marker?: Point
+  radar?: number[][]
   private frame = 0
-  private exhausted = false
+  readonly seats: Seat[]
+  private focus = 0
   get player() {
-    return this.actors[0]
+    return this.actors[this.focus]
+  }
+  get seat() {
+    return this.seats[this.focus]
+  }
+  // Solo durante la ejecución síncrona de una entrada o una compra.
+  forPlayer<T>(id: number, fn: () => T): T {
+    if (!this.seats[id]) throw RangeError('Plaza no válida')
+    const previous = this.focus
+    this.focus = id
+    try {
+      return fn()
+    } finally {
+      this.focus = previous
+    }
+  }
+  get rank() {
+    return this.seat.rank
+  }
+  set rank(v: Seat['rank']) {
+    this.seat.rank = v
+  }
+  get shopping() {
+    return this.seat.shopping
+  }
+  set shopping(v: Seat['shopping']) {
+    this.seat.shopping = v
+  }
+  get message() {
+    return this.seat.message
+  }
+  set message(v: Seat['message']) {
+    this.seat.message = v
+  }
+  get until() {
+    return this.seat.until
+  }
+  set until(v: Seat['until']) {
+    this.seat.until = v
+  }
+  get uav() {
+    return this.seat.uav
+  }
+  set uav(v: Seat['uav']) {
+    this.seat.uav = v
+  }
+  get selected() {
+    return this.seat.selected
+  }
+  set selected(v: Seat['selected']) {
+    this.seat.selected = v
+  }
+  get rotation() {
+    return this.seat.rotation
+  }
+  set rotation(v: Seat['rotation']) {
+    this.seat.rotation = v
+  }
+  get releaseFire() {
+    return this.seat.releaseFire
+  }
+  set releaseFire(v: Seat['releaseFire']) {
+    this.seat.releaseFire = v
+  }
+  get mission() {
+    return this.seat.mission
+  }
+  set mission(v: Seat['mission']) {
+    this.seat.mission = v
   }
   get training() {
     return this.options.count === 1
@@ -58,23 +133,29 @@ export class Match {
   constructor(
     readonly options: Options,
     readonly seed: number,
+    readonly humans = 1,
+    readonly online = false,
   ) {
+    if (!Number.isInteger(humans) || humans < 1 || humans > options.count)
+      throw RangeError('Participantes no válidos')
+    this.seats = Array.from({ length: humans }, () => new Seat())
     this.rng = random(seed)
     this.zone = new Zone(seed + 917, options.pace)
-    const n = planLobby({ capacity: options.count, minHumans: 1, fillBots: true }, 1).bots
-    this.alive = n + 1
+    const plan = planLobby({ capacity: options.count, minHumans: 1, fillBots: true }, humans)
+    this.alive = humans + plan.bots
     const a = this.rng(-1.4, 1.4)
     this.flight = { from: offset(origin, -1660, a), to: offset(origin, 1660, a) }
     populate(this)
-    for (let i = 0; i <= n; i++) {
+    for (let i = 0; i < this.alive; i++) {
       let p = i ? this.spawn() : this.map.free(xy(2110, 2110))
       for (
         let k = 0;
-        i && k < 70 && this.actors.some((b) => dist(b.landing, p) < (b.id ? 128 : 355));
+        i && k < 70 && this.actors.some((b) => dist(b.landing, p) < (b.human ? 355 : 128));
         k++
       )
         p = this.spawn()
       const b = new Actor(i, i ? names[i - 1] + ' ' + String(i).padStart(2, '0') : 'Tú', p.x, p.y)
+      b.human = i < humans
       this.actors.push(b)
       if (this.training) {
         b.cash = 25000
@@ -87,19 +168,21 @@ export class Match {
         b.flight = 'plane'
         b.altitude = drop.height
         Object.assign(b, this.flight.from)
-        b.jumpTime = i ? botJump(this, p) : drop.planeTime
+        b.jumpTime = !b.human ? botJump(this, p) : drop.planeTime
       }
     }
   }
   spawn() {
     return this.map.free(offset(origin, Math.sqrt(this.rng()) * 1780, this.rng(0, TAU)), 19)
   }
-  note(text: string) {
-    this.message = text
-    this.until = this.time + 2.4
+  note(text: string, owner = this.player) {
+    const seat = this.seats[owner.id]
+    if (!seat) return
+    seat.message = text
+    seat.until = this.time + 2.4
   }
   event(kind: Event['kind'], p: Point, value = 0) {
-    if (dist(p, this.player) > 1300 && kind !== 'kill') return
+    if (!this.online && dist(p, this.player) > 1300 && kind !== 'kill') return
     const a = p instanceof Actor ? p : null
     this.events.push({ x: p.x, y: p.y, kind, value, angle: a?.angle ?? 0, source: a?.id ?? -1 })
   }
@@ -126,7 +209,7 @@ export class Match {
       v.driver = a
       a.slide = 0
       a.heal = 0
-      if (!a.id) this.selected = -1
+      if (a.human) this.seats[a.id].selected = -1
     }
   }
   move(a: Actor, dir: number, speed: number, dt: number) {
@@ -195,9 +278,9 @@ export class Match {
       const g = gear.findIndex((g) => code === 'Key' + g.key || code === 'Digit' + g.key)
       if (g >= 0) activate(this, g)
     }
-    if (a.stamina <= 1) this.exhausted = true
-    if (a.stamina >= 25) this.exhausted = false
-    const dash = moving && i.run && !this.exhausted && !i.ads && !i.fire && !a.heal && !a.car
+    if (a.stamina <= 1) this.seat.exhausted = true
+    if (a.stamina >= 25) this.seat.exhausted = false
+    const dash = moving && i.run && !this.seat.exhausted && !i.ads && !i.fire && !a.heal && !a.car
     a.stamina = clamp(a.stamina + (dash ? -18 : 12) * dt, 0, 100)
     this.move(
       a,
@@ -225,17 +308,21 @@ export class Match {
     if (!a.current.ammo && !a.current.cool) reload(this, a)
   }
   step(i: Input) {
+    this.tick([i])
+  }
+  tick(inputs: readonly Input[]) {
+    if (inputs.length !== this.humans) throw RangeError('Faltan entradas')
     this.events.length = 0
     if (this.finished) return
     const dt = STEP
     this.time += dt
     this.frame++
     if (!this.training) this.zone.step(dt)
-    this.uav = Math.max(0, this.uav - dt)
+    for (const seat of this.seats) seat.uav = Math.max(0, seat.uav - dt)
     for (const a of this.actors) {
       if (!a.hp) continue
       if (a.flight !== 'ground') {
-        descend(this, a, i, dt)
+        descend(this, a, inputs[a.id] ?? inputs[0], dt)
         continue
       }
       for (const w of a.guns) {
@@ -254,8 +341,8 @@ export class Match {
         a.med--
         a.hp = Math.min(100, a.hp + 55)
       }
-      if (!a.id) {
-        if (!this.shopping) this.control(i, dt)
+      if (a.human) {
+        if (!this.seats[a.id].shopping) this.forPlayer(a.id, () => this.control(inputs[a.id], dt))
         else a.speed = 0
       } else ai(this, a, dt)
       if (!a.car && (this.frame + a.id) % 7 === 0) collect(this, a)
@@ -264,11 +351,12 @@ export class Match {
     }
     bullets(this, dt)
     strikes(this, dt)
-    if (this.mission) {
-      const c = this.mission
+    for (const [id, seat] of this.seats.entries()) {
+      const c = seat.mission
+      if (!c) continue
       if ((c.left -= dt) < 0) {
-        this.mission = undefined
-        this.note('Contrato caducado')
+        seat.mission = undefined
+        this.note('Contrato caducado', this.actors[id])
       } else if ((c.update -= dt) < 0) {
         c.update = 8
         c.point = offset(c.target, 68, this.rng(0, TAU))
@@ -278,10 +366,12 @@ export class Match {
       this.leader = undefined
       for (const a of this.actors) if (a.hp && a.kills > (this.leader?.kills ?? 0)) this.leader = a
     }
-    if (!this.player.hp || (!this.training && this.alive <= 1)) {
+    if (!this.seats.some((_, id) => this.actors[id].hp > 0) || (!this.training && this.alive <= 1)) {
       this.finished = true
-      this.shopping = false
-      if (this.player.hp) this.rank = 1
+      for (const [id, seat] of this.seats.entries()) {
+        seat.shopping = false
+        if (this.actors[id].hp) seat.rank = 1
+      }
     }
   }
 }

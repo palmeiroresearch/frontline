@@ -13,6 +13,8 @@ export async function serve() {
   const files = new Map()
   for (const name of [
     'index.html',
+    'ligero.html',
+    'prueba.html',
     'frontline.webmanifest',
     'icon-192.png',
     'icon-512.png',

@@ -3,7 +3,7 @@ export interface LobbyRules {
   minHumans: number
   fillBots: boolean
 }
-// Compartido con el futuro anfitrión. La capacidad incluye a los humanos.
+// Compartido con el servidor dedicado. La capacidad incluye a los humanos.
 export function planLobby(rules: LobbyRules, humans: number) {
   const { capacity, minHumans, fillBots } = rules
   if (

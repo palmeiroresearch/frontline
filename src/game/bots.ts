@@ -75,7 +75,7 @@ function decide(m: Match, a: Actor) {
     if (retreat) dest = offset(z.next, m.rng(0, z.next.r * 0.65), m.rng(0, 6.28))
     else if (box && !box.used) dest = box
     else if (a.memory > 0 && a.seen) dest = a.seen
-    else if (m.leader === m.player && a.id % 5 === 0) dest = offset(m.player, 100, m.rng(0, 6.28))
+    else if (m.leader?.human && a.id % 5 === 0) dest = offset(m.leader, 100, m.rng(0, 6.28))
     else if (z.r > 650 && m.rng() < 0.87) {
       const search = offset(a, m.rng(110, 360), m.rng(0, 6.28))
       dest = dist(search, z) < z.r - 50 ? search : offset(a, 230, angle(a, z))

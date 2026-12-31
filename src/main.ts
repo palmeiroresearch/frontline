@@ -1,3 +1,6 @@
+import { lightCover } from './ui/light'
+import { online } from './ui/online'
+import type { Connection } from './net/client'
 import './ui/style.css'
 import {
   close,
@@ -20,6 +23,8 @@ import { audio } from './view/sound'
 import { installApp } from './ui/install'
 
 const field = el('field') as HTMLCanvasElement
+let connection: Connection | undefined,
+  nextInput = 0
 let view: Renderer,
   match: Match | undefined,
   map = false,
@@ -40,9 +45,14 @@ const neutral = idle()
 function resume() {
   close()
   controls.clear()
-  if (match) match.shopping = false
+  if (match?.shopping) {
+    connection?.exitShop()
+    match.shopping = false
+  }
 }
 function leave() {
+  connection?.close()
+  connection = undefined
   cancelAnimationFrame(request)
   match = undefined
   extraction = undefined
@@ -61,7 +71,7 @@ function menu(options = false) {
     resume,
     leave,
     options,
-    match.training && match.player.flight === 'ground' ? beginRescue : undefined,
+    match.training && !connection && match.player.flight === 'ground' ? beginRescue : undefined,
   )
 }
 function action(code: string) {
@@ -98,8 +108,13 @@ function action(code: string) {
   controls.input.actions.push(code)
 }
 function start(options: Options) {
+  enter(new Match(options, Math.floor(Math.random() * 4294967296)))
+}
+function enter(session: Match, client?: Connection) {
   cancelAnimationFrame(request)
-  match = new Match(options, Math.floor(Math.random() * 4294967296))
+  connection = client
+  nextInput = 0
+  match = session
   view = new Renderer(field, match)
   map = false
   resume()
@@ -131,7 +146,16 @@ function finish() {
   el('skip').hidden = true
   resume()
   audio.scene('result')
-  result(m, () => start(m.options), leave)
+  result(
+    m,
+    () => {
+      if (m.online) {
+        leave()
+        openOnline()
+      } else start(m.options)
+    },
+    leave,
+  )
 }
 function loop(now: number) {
   const m = match
@@ -141,10 +165,22 @@ function loop(now: number) {
   if (extraction) {
     if (extraction.draw(field, now)) return finish()
   } else {
-    accum += dt
+    if (!connection) accum += dt
     fps += (1 / (dt || STEP) - fps) * 0.07
     // Un panel consume la entrada local. El reloj y los demás actores siguen en marcha.
-    while (accum >= STEP && !m.finished) {
+    if (connection) {
+      connection.draw(dt)
+      if (now >= nextInput && !m.finished) {
+        const input = panel.open || m.shopping || map ? neutral : controls.frame()
+        input.target = view.toWorld(controls.pointer)
+        connection.input(input)
+        nextInput = now + 30
+      }
+      view.effects()
+      audio.play(m)
+      m.events.length = 0
+    }
+    while (!connection && accum >= STEP && !m.finished) {
       const input = panel.open || m.shopping || map ? neutral : controls.frame()
       input.target = view.toWorld(controls.pointer)
       m.step(input)
@@ -161,7 +197,7 @@ function loop(now: number) {
     } else if (m.shopping && !panel.open) {
       controls.clear()
       nextStatus = 0
-      shopping(m, resume)
+      shopping(m, resume, connection ? (id) => connection?.buy(id) : undefined)
     }
     if (panel.open && now >= nextStatus) {
       liveStatus(m)
@@ -176,6 +212,8 @@ window.addEventListener('blur', () => controls.clear())
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) controls.clear()
 })
-lobby(start)
+lobby(start, () => openOnline('', true))
+const openOnline = online((client, m) => enter(m, client), leave)
+if (import.meta.env.MODE === 'lite') lightCover()
 audio.bindMenu()
 const updates = installApp(() => !match)

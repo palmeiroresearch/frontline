@@ -1,0 +1,174 @@
+import { dist2 } from '../src/core/math'
+import type { Actor, Event } from '../src/game/model'
+import type { Match } from '../src/game/match'
+import { visible } from '../src/game/combat'
+
+// El renderizador siempre ve al jugador local en el índice cero.
+export function snapshot(m: Match, id: number, events: Event[], ack: number) {
+  const a = m.actors[id],
+    seat = m.seats[id]
+  const index = (n: number) => (n === id ? 0 : n === 0 ? id : n)
+  const nearby = (b: { x: number; y: number }) => dist2(a, b) < 1250 ** 2
+  const actors = [],
+    radar = [],
+    seen = new Set([id])
+  const air = a.flight !== 'ground'
+  for (const b of m.actors) {
+    if (!b.hp || b === a || b.flight === 'plane') continue
+    const flying = b.flight !== 'ground'
+    if ((air && flying) || seat.uav > 0 || m.time - b.shotAt < 1.2)
+      radar.push([Math.round(b.x), Math.round(b.y), +flying])
+    if (!nearby(b) || b.car) continue
+    if (
+      flying
+        ? b.altitude > a.altitude + 420
+        : air
+          ? a.altitude > 365 || m.map.room(b)
+          : !visible(m, a, b)
+    )
+      continue
+    seen.add(b.id)
+    actors.push({
+      id: index(b.id),
+      x: b.x,
+      y: b.y,
+      angle: b.angle,
+      gun: b.current.id,
+      hp: m.time - b.hitAt < 2 ? b.hp : 100,
+      slide: b.slide,
+      stride: b.stride,
+      speed: b.speed,
+      shotAt: b.shotAt,
+      hitAt: b.hitAt,
+      flight: b.flight,
+      air: flying ? fall(b) : undefined,
+    })
+  }
+  const mission = seat.mission
+  const zone = m.zone
+  return {
+    type: 'frame' as const,
+    ack,
+    time: m.time,
+    alive: m.alive,
+    finished: m.finished || !a.hp,
+    zone: {
+      x: zone.x,
+      y: zone.y,
+      r: zone.r,
+      stage: zone.stage,
+      left: zone.left,
+      closing: zone.closing,
+      next: zone.next,
+    },
+    seat: {
+      rank: seat.rank,
+      shopping: seat.shopping,
+      message: seat.message,
+      until: seat.until,
+      uav: seat.uav,
+      selected: seat.selected,
+      rotation: seat.rotation,
+    },
+    mission: mission
+      ? {
+          target: { name: mission.target.name },
+          left: mission.left,
+          point: mission.point,
+          pay: mission.pay,
+        }
+      : null,
+    leader: m.leader ? { name: m.leader.name, kills: m.leader.kills } : null,
+    feed: m.feed,
+    self: {
+      x: a.x,
+      y: a.y,
+      name: a.name,
+      hp: a.hp,
+      armor: a.armor,
+      angle: a.angle,
+      heal: a.heal,
+      blind: a.blind,
+      slot: a.slot,
+      speed: a.speed,
+      stride: a.stride,
+      slide: a.slide,
+      slideCd: a.slideCd,
+      stamina: a.stamina,
+      cash: a.cash,
+      med: a.med,
+      kills: a.kills,
+      damage: a.damage,
+      guns: a.guns,
+      inventory: a.inventory,
+      hitAt: a.hitAt,
+      hitFrom: a.hitFrom,
+      shotAt: a.shotAt,
+      flight: a.flight,
+      landedAt: a.landedAt,
+      safeUntil: a.safeUntil,
+      altitude: a.altitude,
+      car: a.car ? { boat: a.car.boat, hp: a.car.hp } : null,
+      ...(air ? fall(a) : {}),
+    },
+    actors,
+    radar,
+    doors: m.map.doors.flatMap((d, i) => (d.open ? [i] : [])),
+    cars: m.cars
+      .filter((v) => v.hp && nearby(v) && (!v.driver || v.driver === a || visible(m, a, v)))
+      .map((v) => ({ x: v.x, y: v.y, a: v.a, hp: v.hp, boat: v.boat, busy: !!v.driver })),
+    shots: m.shots.filter(nearby).map(({ x, y, vx, vy }) => ({ x, y, vx, vy })),
+    strikes: m.strikes.map((s) => ({
+      kind: s.kind,
+      x: s.x,
+      y: s.y,
+      angle: s.angle,
+      age: s.age,
+      count: s.count,
+      delay: s.delay,
+      start: s.owner === a || visible(m, a, s.start) ? s.start : { x: s.x, y: s.y },
+      flight: s.flight
+        ? {
+            dives: s.flight.dives.map(({ time, id, point }) => ({ time, id, point })),
+            dummies: s.flight.dummies,
+          }
+        : undefined,
+    })),
+    events: events
+      .filter((e) =>
+        e.kind === 'kill'
+          ? e.source === id
+          : nearby(e) && (e.source < 0 || seen.has(e.source) || e.kind === 'shot'),
+      )
+      .map((e) => ({
+        ...e,
+        source: index(e.source),
+        value: e.kind === 'hit' ? index(e.value) : e.value,
+      })),
+  }
+}
+function fall(a: Actor) {
+  return {
+    altitude: a.altitude,
+    airX: a.airX,
+    airY: a.airY,
+    jumpedAt: a.jumpedAt,
+    openedAt: a.openedAt,
+    openingTurn: a.openingTurn,
+    jumpHeading: a.jumpHeading,
+    sink: a.sink,
+    finalApproach: a.finalApproach,
+    landing: a.finalApproach ? a.landing : undefined,
+  }
+}
+// Los objetos estáticos se envían una vez y, después, solo sus cambios.
+export function items(m: Match, from = 0) {
+  return m.loot.slice(from).map(({ x, y, kind, rare, used, gun }) => ({
+    x,
+    y,
+    kind,
+    rare,
+    used,
+    gun: gun ? { id: gun.id } : undefined,
+  }))
+}

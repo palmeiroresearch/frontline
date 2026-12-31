@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#10191e" />
+  <title>Frontline · Prueba de conexión</title>
+  <style>
+    body {
+      background: #10191e;
+      color: #fff4dc;
+      font: 17px/1.45 system-ui;
+      margin: 9vh auto;
+      max-width: 35em;
+      padding: 0 1.3em;
+    }
+    b {
+      color: #ff924e;
+      letter-spacing: 0.13em;
+    }
+    h1 {
+      line-height: 1.1;
+    }
+    p {
+      color: #c6d5d9;
+    }
+    li {
+      padding: 0.7em 0;
+      border-bottom: 1px solid #39515e;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    a,
+    button {
+      display: inline-block;
+      font: 700 1em system-ui;
+      background: #ff7c36;
+      color: #10191e;
+      padding: 0.75em 1em;
+      text-decoration: none;
+      border: 0;
+      margin: 0.35em 0.2em 0.35em 0;
+      cursor: pointer;
+    }
+    button {
+      background: #c6d5d9;
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+  </style>
+  <b>/// FRONTLINE</b>
+  <h1>Prueba de conexión</h1>
+  <p>
+    Comprueba las tres direcciones del juego con una imagen pequeña. Para comparar redes, abre la prueba
+    en el dispositivo donde falla el juego. Los resultados quedan en esta pantalla.
+  </p>
+  <ul>
+    <li id="palmeiromed">PalmeiroMed · comprobando…</li>
+    <li id="pages">Pages · comprobando…</li>
+    <li id="workers">Workers · comprobando…</li>
+    <li id="full">Descarga completa · opcional</li>
+  </ul>
+  <a href="/">Juego completo</a>
+  <a href="/ligero">Edición ligera</a>
+  <button id="check">Probar descarga (3 MB)</button>
+  <p>
+    Si solo funciona una dirección, usa su enlace. Si fallan todas, anota la hora y el error del
+    navegador. Una prueba fallida no identifica por sí sola la causa.
+  </p>
+  <a href="https://frontline.palmeiromed.com/">PalmeiroMed</a>
+  <a href="https://frontline-bruma.pages.dev/">Pages</a>
+  <a href="https://frontline.palmeiro-research.workers.dev/">Workers</a>
+  <noscript>Activa JavaScript para realizar la prueba y jugar.</noscript>
+  <script>
+    function probe(name, host) {
+      var start = Date.now(),
+        img = new Image(),
+        el = document.getElementById(name.toLowerCase())
+      var done = false,
+        timer = setTimeout(function () {
+          finish('sin respuesta en 15 s')
+        }, 15000)
+      function finish(s) {
+        if (done) return
+        done = true
+        clearTimeout(timer)
+        el.textContent = name + ' · ' + s
+      }
+      img.referrerPolicy = 'no-referrer'
+      img.onload = function () {
+        finish('OK en ' + (Date.now() - start) + ' ms')
+      }
+      img.onerror = function () {
+        finish('no se pudo cargar el icono')
+      }
+      img.src = 'https://' + host + '/icon-192.png?red=' + start
+    }
+    probe('PalmeiroMed', 'frontline.palmeiromed.com')
+    probe('Pages', 'frontline-bruma.pages.dev')
+    probe('Workers', 'frontline.palmeiro-research.workers.dev')
+    document.getElementById('check').onclick = function () {
+      var el = document.getElementById('full'),
+        btn = this,
+        start = Date.now(),
+        r = new XMLHttpRequest()
+      btn.disabled = true
+      r.open('GET', '/?prueba=' + start)
+      r.timeout = 100000
+      r.onprogress = function (e) {
+        el.textContent = 'Recibidos · ' + Math.round(e.loaded / 1024) + ' KB'
+      }
+      r.onloadend = function () {
+        var ok =
+          r.status === 200 &&
+          r.responseText.indexOf('name="frontline-build"') >= 0 &&
+          r.responseText.indexOf('</html>') >= 0
+        el.textContent =
+          'Juego · ' +
+          (ok ? 'completo' : r.status ? 'HTTP ' + r.status + ' o archivo incompleto' : 'fallo de red') +
+          ' · ' +
+          ((Date.now() - start) / 1000).toFixed(1) +
+          ' s'
+        btn.disabled = false
+      }
+      r.send()
+    }
+  </script>
+</html>

@@ -164,15 +164,22 @@ export function drawMap(g: Ctx, m: Match, im: HTMLCanvasElement, w: number, h: n
     g.setLineDash([])
     ring(g, orange, end.x, end.y, 6, 2)
   }
-  for (const b of m.actors) {
-    if (!b.id || !b.hp || b.flight === 'plane') continue
-    const air = b.flight !== 'ground'
-    if ((f && air) || m.uav || t - b.shotAt < 1.2) {
-      const v = pos(b)
-      circle(g, '#241011', v.x, v.y, 4)
-      circle(g, air ? '#ffc679' : '#ff4e45', v.x, v.y, 3)
+  if (m.radar) {
+    for (const [u, v, air] of m.radar) {
+      const q = pos({ x: u, y: v })
+      circle(g, '#241011', q.x, q.y, 4)
+      circle(g, air ? '#ffc679' : '#ff4e45', q.x, q.y, 3)
     }
-  }
+  } else
+    for (const b of m.actors) {
+      if (!b.id || !b.hp || b.flight === 'plane') continue
+      const air = b.flight !== 'ground'
+      if ((f && air) || m.uav || t - b.shotAt < 1.2) {
+        const v = pos(b)
+        circle(g, '#241011', v.x, v.y, 4)
+        circle(g, air ? '#ffc679' : '#ff4e45', v.x, v.y, 3)
+      }
+    }
   for (const strike of m.strikes)
     if (strike.kind === 6) {
       const b = pos(strike)

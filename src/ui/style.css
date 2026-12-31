@@ -908,3 +908,101 @@ kbd {
   touch-action: none;
   -webkit-touch-callout: none;
 }
+
+#joinForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  margin-bottom: 16px;
+  font-size: 17px;
+}
+#joinForm input {
+  background: #0c171bbb;
+  color: #fff4dc;
+  font: 16px system-ui;
+  padding: 11px 12px;
+  border: 1px solid #536268;
+  border-radius: 3px;
+  min-width: 0;
+}
+#joinForm input:focus {
+  outline: 2px solid var(--ember);
+}
+#joinForm #notice,
+#ready {
+  color: #ffad72;
+}
+#roster {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 410px) {
+  nav {
+    gap: 10px;
+    margin-left: 0;
+  }
+  nav button {
+    font-size: clamp(12px, 3.6vw, 15px);
+    letter-spacing: 0.04em;
+  }
+}
+@media (max-width: 810px) and (orientation: landscape) {
+  nav {
+    gap: 10px;
+    padding-left: 0;
+  }
+  nav:before {
+    display: none;
+  }
+  nav button {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+  header {
+    gap: 10px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  #panel:has(#joinForm) {
+    width: min(670px, 94vw);
+    padding: 16px 22px;
+  }
+  #panel:has(#joinForm) h2 {
+    font-size: 27px;
+    margin: 5px 0 10px;
+  }
+  #joinForm {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 12px;
+  }
+  #panel #joinForm label {
+    min-width: 0;
+    margin: 0;
+    gap: 2px;
+    font-size: 14px;
+  }
+  #joinForm label:first-child,
+  #joinForm .cta,
+  #joinForm #notice {
+    grid-column: 1/-1;
+  }
+  #joinForm input {
+    padding: 6px 9px;
+    width: 100%;
+  }
+  #joinForm #notice:empty {
+    display: none;
+  }
+  #panel #joinForm .cta {
+    margin: 3px 0 0;
+    min-height: 36px;
+    padding: 5px 12px;
+  }
+  #panel:has(#joinForm) p {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+}

@@ -37,6 +37,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin) return
+  if (url.searchParams.has('prueba') || url.searchParams.has('red')) return
   const path = url.pathname === '/index.html' ? '/' : url.pathname
   if (!files.includes(path)) return
   event.respondWith(caches.match(path, { cacheName: key }).then((cached) => cached || fetch(req)))

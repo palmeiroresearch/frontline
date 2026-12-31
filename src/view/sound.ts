@@ -12,7 +12,10 @@ import foley from '../audio/foley.mp3'
 import flyby from '../audio/pasada.mp3'
 import impact from '../audio/impacto.mp3'
 
-const recordings = { wind, canopy, swarm, rescue, foley, theme, flyby, impact }
+const recordings =
+  import.meta.env.MODE === 'lite'
+    ? { foley }
+    : { wind, canopy, swarm, rescue, foley, theme, flyby, impact }
 // Cada celda del banco ocupa medio segundo, con un margen de silencio a los lados.
 const steps: Record<Ground, [number, number]> = {
   grass: [0, 4],
@@ -49,6 +52,7 @@ class Sound {
       this.master.connect(comp).connect(a.destination)
       a.onstatechange = () => this.sync()
       for (const [name, url] of Object.entries(recordings)) {
+        if (!url) continue
         void fetch(url)
           .then((r) => r.arrayBuffer())
           .then((data) => a.decodeAudioData(data))

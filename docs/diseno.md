@@ -4,7 +4,7 @@
 
 La versión 6.2.1 concentraba estilos, estado global, eventos, simulación y renderizado en un HTML de 80 779 bytes. Ya incluía índices espaciales, cachés de terreno, combate con cobertura, contratos, vehículos y apoyos. Se conservaron esas ideas y se reescribieron los sistemas con módulos de TypeScript.
 
-TypeScript permite comprobar que el cliente y la simulación usan las mismas estructuras de datos. Las reglas se pueden ejecutar con Node.js para las pruebas y, en una fase posterior, para un servidor. Canvas 2D cubre la vista cenital y los efectos sin descargar un motor adicional. Vite genera un único HTML transportable.
+TypeScript permite comprobar que el cliente y la simulación usan las mismas estructuras de datos. Las reglas se pueden ejecutar con Node.js para las pruebas y para el servidor dedicado. Canvas 2D cubre la vista cenital y los efectos sin descargar un motor adicional. Vite genera un único HTML transportable.
 
 | Hallazgo en 6.2.1 | Decisión en 7.0 |
 | --- | --- |

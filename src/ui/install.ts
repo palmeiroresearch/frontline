@@ -18,6 +18,7 @@ export function installApp(inLobby: () => boolean) {
     location.reload()
   }
   if (
+    import.meta.env.MODE === 'lite' ||
     !import.meta.env.PROD ||
     !isSecureContext ||
     location.protocol === 'file:' ||
