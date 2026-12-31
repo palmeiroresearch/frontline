@@ -1,4 +1,4 @@
-# Frontline 7.1 · Isla Bruma
+# Frontline 7.2 · Isla Bruma
 
 Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca una ruta hasta la próxima zona segura. Gana el último combatiente en pie.
 
@@ -10,7 +10,23 @@ Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca
 
 La versión 7 funciona **en local, con una persona por partida**. En el menú, pulsa la tarjeta **Isla Bruma** para elegir entre entrenamiento y partidas de 2, 10, 20, 40 o 60 combatientes en total. También puedes cambiar la dificultad, el ritmo de la zona y el inicio en avión. El modo predeterminado incluye 39 bots.
 
-En entrenamiento empiezas con 25 000 créditos y todos los apoyos. Desactiva el avión para aparecer cerca de la estación de Ciudadela. Explora sin límite de tiempo y usa la pausa para volver al menú.
+En entrenamiento empiezas con 25 000 créditos y todos los apoyos. Desactiva el avión para aparecer cerca de la estación de Ciudadela. Explora sin límite de tiempo y usa el menú de partida para volver al menú.
+
+### Instalar y jugar sin red
+
+Abre el enlace de Cloudflare con conexión y espera a que aparezca **Listo sin red**. Pulsa **Instalar** en Chrome o Edge. En Safari para iPhone y iPad usa **Compartir → Añadir a pantalla de inicio**. Abre la aplicación instalada con conexión la primera vez y comprueba que indique **Listo sin red** antes de salir. Si borras los datos del sitio o el dispositivo libera la caché, vuelve a abrir el juego con conexión.
+
+El juego comprueba si hay una versión nueva al iniciarse, al recuperar la red y al volver a la pestaña. Guarda el paquete completo antes de sustituir la copia anterior. Si estás jugando, la actualización se aplica al volver al menú principal. La instalación requiere HTTPS o localhost.
+
+### Victoria, enjambre y mapa
+
+- El último superviviente recibe una extracción en helicóptero. Pulsa **Esc** y elige **Ensayar extracción** en entrenamiento una vez en tierra para verla sin registrar una victoria.
+- Activa el enjambre con **7** y confirma con un clic. Los 12 drones reparten objetivos dentro de un radio de 75 m. Cada impacto produce hasta 24 puntos de daño. Aléjate, usa humo o entra en un edificio para cortar el seguimiento. En entrenamiento aparecen blancos de práctica.
+- El Faro y el Parque Solar amplían la costa. Ciudadela tiene una nueva vía al oeste. Las pruebas de circulación recorren el trazado y comprueban el espacio libre de cada edificio y obstáculo.
+
+![Extracción de un superviviente con el helicóptero Cuervo 01](docs/extraccion.jpg)
+
+![Los drones se reparten los blancos de entrenamiento](docs/enjambre.jpg)
 
 ### Sonido y ataque aéreo
 
@@ -29,7 +45,7 @@ npm ci
 npm run dev
 ```
 
-Para generar el **HTML portátil** ejecuta `npm run build`. El archivo `dist/index.html` incluye el juego, las fuentes, las ilustraciones y las licencias de los recursos externos. Puedes copiarlo por separado. Para servirlo por HTTP ejecuta `npm run preview`. El `index.html` de la raíz es la entrada de desarrollo y requiere Vite.
+Para generar el **HTML portátil** ejecuta `npm run build`. El archivo `dist/index.html` incluye el juego, las fuentes, las ilustraciones y las licencias de los recursos externos. Puedes copiarlo por separado. Para publicar la PWA sirve todo el directorio `dist/` desde la raíz del dominio. Para probarlo localmente ejecuta `npm run preview`. El `index.html` de la raíz es la entrada de desarrollo y requiere Vite.
 
 ### Controles
 
@@ -47,12 +63,12 @@ Para generar el **HTML portátil** ejecuta `npm run build`. El archivo `dist/ind
 | UAV, mortero, ataque aéreo y enjambre | 4, 5, 6 y 7 |
 | Girar el ataque aéreo | T |
 | Consultar el mapa y colocar una marca | M y clic |
-| Cancelar una selección, cerrar el mapa o pausar | Esc |
+| Cancelar una selección, cerrar el mapa o abrir el menú | Esc |
 | Ajustes | O |
 
-En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. Los botones inferiores activan acciones. La experiencia más completa se obtiene con teclado y ratón. El mapa táctico mantiene la partida en marcha. La tienda y el menú de pausa detienen la simulación local.
+En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. Los botones inferiores activan acciones. La experiencia más completa se obtiene con teclado y ratón. La partida sigue en marcha mientras abres la tienda, el mapa o cualquier menú. Busca cobertura antes de comprar. Los paneles muestran la vida, el blindaje y el reloj.
 
-![Ruta de vuelo, diez distritos y zona de cierre](docs/despliegue.jpg)
+![Ruta de vuelo, doce distritos y zona de cierre](docs/despliegue.jpg)
 
 ### Combate y recursos
 
@@ -74,10 +90,13 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 | `src/game/island.ts`, `zone.ts` | Distritos, colisiones, navegación y zona segura |
 | `src/game/bots.ts` | Percepción, reacción, búsqueda de recursos y retirada |
 | `src/game/combat.ts`, `inventory.ts`, `airstrike.ts` | Disparos, daños, contratos, economía y apoyos |
+| `src/game/swarm.ts`, `src/view/swarm.ts` | Selección de blancos, daño, vuelo y dibujo de los drones |
+| `src/view/extraction.ts` | Secuencia de victoria y ensayo |
+| `src/ui/install.ts`, `src/sw.js`, `public/` | Instalación, actualizaciones, caché y manifiesto |
 | `src/audio/` | Tema del menú, banco de pasos y botones, caza e impactos |
 | `src/view/` | Terreno, sprites, efectos, radar, HUD y audio |
 | `src/ui/` | Menús, controles y preferencias |
-| `src/main.ts` | Ciclo del navegador, pausa y reinicio |
+| `src/main.ts` | Ciclo del navegador, menús en vivo, extracción y reinicio |
 
 Lee el [análisis de la reescritura](docs/diseno.md) y el [plan de servidor dedicado](docs/servidor.md) antes de modificar la simulación.
 
@@ -88,8 +107,9 @@ npm test
 npm run bench
 npm run build
 npm run test:browser
+npm run test:pwa
 ```
 
-La última prueba usa Playwright. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL.
+Las dos últimas pruebas usan Playwright. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
 
 Las ilustraciones del menú se crearon para Frontline. Los sprites y efectos se dibujan en Canvas 2D. Web Audio mezcla la música y los efectos originales creados con Sound con los sonidos de combate sintetizados en el navegador. Los iconos proceden de Lucide y las fuentes Anton, Barlow, Barlow Condensed e IBM Plex Mono se distribuyen mediante Fontsource.

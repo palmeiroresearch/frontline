@@ -1,3 +1,4 @@
+import { swarm } from '../game/swarm'
 import { run } from '../game/airstrike'
 import { angle, dist, offset, xy, type Point } from '../core/math'
 import { district } from '../game/island'
@@ -189,7 +190,7 @@ export function hud(
         label(g, String(a.inventory[i]), l + d - 14, h - 57, 15, c)
         label(
           g,
-          ['FRAG', 'FLASH', 'HUMO', 'UAV', 'MORT.', 'AIRE', 'DRON'][i],
+          ['FRAG', 'FLASH', 'HUMO', 'UAV', 'MORT.', 'AIRE', 'ENJ.'][i],
           l + d / 2 - 2,
           h - 34,
           d < 48 ? 11 : 14,
@@ -223,6 +224,20 @@ export function hud(
     rect(g, ink, mid - 103, y - 14, 206, 29)
     rect(g, orange, mid - 103, y + 14, 206 * (1 - remaining / run.warning), 2)
     label(g, title, mid, y, 15, '#ffbe7d')
+  }
+  const fleet = m.strikes.find((s) => s.kind === 6)
+  if (fleet && !incoming) {
+    const y = small && w < 600 ? h * 0.29 : 76
+    rect(g, ink, mid - 118, y - 14, 236, 29)
+    const n = swarm.count - fleet.count + fleet.flight!.dives.length
+    label(
+      g,
+      'ENJAMBRE   /   ' + n + ' DRONES   /   ' + Math.ceil(swarm.life - fleet.age) + ' s',
+      mid,
+      y,
+      15,
+      '#82f2d9',
+    )
   }
   const o = nearby(m)
   const hint = a.heal

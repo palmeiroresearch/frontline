@@ -258,7 +258,7 @@ export class Match {
   }
   step(i: Input) {
     this.events.length = 0
-    if (this.finished || this.shopping) return
+    if (this.finished) return
     const dt = STEP
     this.time += dt
     this.frame++
@@ -286,8 +286,10 @@ export class Match {
         a.med--
         a.hp = Math.min(100, a.hp + 55)
       }
-      if (!a.id) this.control(i, dt)
-      else ai(this, a, dt)
+      if (!a.id) {
+        if (!this.shopping) this.control(i, dt)
+        else a.speed = 0
+      } else ai(this, a, dt)
       if (!a.car && (this.frame + a.id) % 7 === 0) collect(this, a)
       if (!this.training && this.zone.outside(a))
         hurt(this, a, dt * (this.zone.r ? 3 + this.zone.stage * 2.5 : 40), undefined, false)

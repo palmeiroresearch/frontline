@@ -119,6 +119,7 @@ export function interact(m: Match) {
     const door = o.door
     if (door.open && m.actors.some((b) => b.hp > 0 && inside(b, door, 11))) return
     door.open = !door.open
+    m.map.doorVersion++
     m.event('pickup', a)
   } else if (o.item) {
     const i = o.item

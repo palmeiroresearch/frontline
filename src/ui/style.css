@@ -783,3 +783,91 @@ kbd {
     animation: none;
   }
 }
+
+/* Sin filtrado de la escena animada al comprar o consultar los controles. */
+#game:not([hidden]) + #panel::backdrop {
+  backdrop-filter: none;
+  background: #020a1260;
+}
+#panel[open]:has(#live) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-block: clamp(16px, 3.2vh, 30px);
+}
+#panel:has(#live) h2 {
+  margin-bottom: 14px;
+}
+.panelContent {
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+@media (max-height: 750px) {
+  .shop button {
+    padding-block: 8px;
+  }
+  #panel:has(#live) h2 {
+    font-size: 30px;
+    margin-bottom: 9px;
+  }
+}
+#live {
+  flex: none;
+  margin-top: 16px;
+  padding: 9px 2px;
+  text-align: center;
+  color: #95eabb;
+  background: #0e1d20;
+  font: 12px var(--mono);
+  text-transform: uppercase;
+  border-top: 1px solid #91eea75c;
+}
+#live.alert {
+  color: #ffb57b;
+  background: #54261b;
+}
+#game.extracting #field {
+  pointer-events: none;
+  cursor: default !important;
+}
+#game.extracting #touch,
+#game.extracting #pause {
+  display: none !important;
+}
+#skip {
+  position: absolute;
+  bottom: 3vh;
+  right: 4vw;
+  padding: 8px 14px;
+  background: #122026cc;
+  border: 1px solid #fff5;
+  color: var(--paper);
+  font-size: 15px;
+}
+#offline {
+  font-weight: 400;
+}
+#install {
+  color: #ff944f;
+}
+#install:not([hidden]) + #controls {
+  margin-left: 16px;
+}
+@media (max-width: 600px) {
+  footer:has(#install:not([hidden])) span + span {
+    display: none;
+  }
+  #install:not([hidden]) + #controls {
+    margin-left: 3px;
+  }
+  footer button {
+    gap: 4px;
+    font-size: 13px;
+  }
+  #live {
+    font-size: 10px;
+  }
+}

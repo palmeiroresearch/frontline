@@ -17,7 +17,7 @@ import {
 export const size = 4480,
   mid = size / 2,
   origin = xy(mid, mid)
-export const coast = (a: number) =>
+const naturalCoast = (a: number) =>
   1950 +
   84 * Math.sin(5 * a + 0.7) +
   65 * Math.cos(9 * a) +
@@ -25,6 +25,13 @@ export const coast = (a: number) =>
   30 * Math.cos(28 * a) +
   17 * Math.sin(60 * a) +
   10 * Math.cos(115 * a)
+// Dos cabos de contorno suave para el faro y el parque solar.
+export const coast = (a: number) =>
+  Math.max(
+    naturalCoast(a),
+    2090 - 2700 * (1 - Math.cos(a - 2.94)),
+    2090 - 2700 * (1 - Math.cos(a - 0.21)),
+  )
 export const land = (p: Point) => dist(p, origin) < coast(angle(origin, p))
 export const river = (y: number) => 2740 + 125 * Math.sin(y / 412) + 70 * Math.cos(y / 210)
 export const bridges = [1080, 2220, 3300]
@@ -55,7 +62,8 @@ export const roads = [
   [
     [850, 1600],
     [1460, 1600],
-    [2090, 2220],
+    [1715, 1840],
+    [1715, 2540],
     [1450, 2780],
     [850, 2780],
   ],
@@ -73,11 +81,24 @@ export const roads = [
     [1460, 2780],
     [1460, 3300],
   ],
+  [
+    [850, 2670],
+    [540, 2670],
+    [435, 2570],
+  ],
+  [
+    [3560, 2590],
+    [4020, 2590],
+  ],
 ].map((path) => path.map(([x, y]) => xy(x, y)))
 export function asphalt(p: Point) {
   for (const road of roads)
     for (let i = 1; i < road.length; i++) if (pointLine(p, road[i - 1], road[i]) < 46) return true
   return false
+}
+// Reserva también la anchura de los objetos que se generan al borde de la vía.
+export function onRoad(box: Box, margin = 46) {
+  return roads.some((path) => path.some((p, i) => i > 0 && trace(path[i - 1], p, box, margin) <= 1))
 }
 export const districts = [
   ['Radar', 1240, 850],
@@ -89,6 +110,8 @@ export const districts = [
   ['Aserradero', 1100, 3000],
   ['Hospital', 2010, 3020],
   ['Puerto Sur', 3100, 3180],
+  ['Faro', 420, 2530],
+  ['Parque Solar', 3980, 2600],
   ['Granjas', 1870, 3610],
 ] as const
 export function district(p: Point) {
@@ -104,7 +127,7 @@ export function district(p: Point) {
   return name
 }
 export type Solid = Box & {
-  type: 'wall' | 'door' | 'glass' | 'tree' | 'rock' | 'container' | 'sand' | 'box'
+  type: 'wall' | 'door' | 'glass' | 'tree' | 'rock' | 'container' | 'sand' | 'box' | 'beacon' | 'solar'
   open: boolean
   id: number
 }
@@ -133,6 +156,7 @@ export class Island {
   doors: Solid[] = []
   walls: Solid[] = []
   items: Solid[] = []
+  doorVersion = 0
   private grid: Solid[][] = Array.from({ length: 1024 }, () => [])
   private add(type: Solid['type'], x: number, y: number, w: number, h: number) {
     const obj = { x, y, w, h, type, open: false, id: this.items.length }
@@ -205,17 +229,17 @@ export class Island {
       for (let i = 0; i < n; i++) this.house(x + i * (w + gap), y, w, h, style)
     }
     // Radar, base y cantera
-    row(1090, 770, 2, 162, 132, 0)
+    row(1100, 745, 2, 162, 132, 0)
     for (const y of [654, 849, 1170]) row(1780, y, 2, 226, 144, 1, 164)
     row(3040, 865, 2, 161, 128, 2)
-    this.house(3220, 1170, 194, 132, 2)
+    this.house(3135, 1170, 194, 132, 2)
     // Pista, hangares y centro urbano
-    for (const y of [1420, 1710, 1960, 2350]) this.house(960, y, 264, 155, 1)
+    for (const y of [1420, 1710, 1960, 2350]) this.house(1010, y === 1420 ? 1365 : y, 264, 155, 1)
     for (const y of [1710, 1950, 2330]) {
       this.house(1810, y, 187, 168, 0)
       this.house(2200, y, 215, 162, 2)
     }
-    this.house(1480, 2100, 164, 136, 0)
+    this.house(1480, 2015, 164, 136, 0)
     this.house(1410, 2310, 190, 145, 2)
     for (const y of [1790, 2320]) this.house(3240, y, 220, 145, 1)
     this.house(3650, 1850, 153, 198, 2)
@@ -226,14 +250,18 @@ export class Island {
     for (const y of [3000, 3380]) this.house(2940, y, 214, 142, 1)
     row(1570, 3480, 2, 163, 137, 0)
     this.house(2190, 3540, 218, 150, 0)
+    this.house(384, 2330, 164, 142, 0)
+    this.house(492, 2760, 188, 138, 2)
+    this.house(3785, 2690, 186, 140, 1)
+    this.house(3895, 2350, 172, 142, 1)
     this.walls = this.items.slice()
     for (const [x, y] of [
       [3240, 1980],
       [3660, 2320],
       [2930, 1160],
-      [2950, 3190],
-      [3220, 3020],
-      [1020, 2650],
+      [2940, 3148],
+      [3190, 2905],
+      [1020, 2600],
       [1620, 1190],
       [2260, 2580],
     ]) {
@@ -246,10 +274,21 @@ export class Island {
           i === 2 ? 98 : 38,
         )
     }
+    // Hileras de paneles con pasillos y un faro que sirve de cobertura.
+    this.add('beacon', 299, 2503, 50, 50)
+    for (const x of [3650, 3755, 3860, 3965])
+      for (const y of [2245, 2506]) this.add('solar', x, y, 80, 28)
     const rng = random(1931)
     for (let i = 0; i < 2600; i++) {
       const p = offset(origin, Math.sqrt(rng()) * 2080, rng() * TAU)
-      if (water(p) || asphalt(p) || this.block(p, 38) || this.houses.some((h) => inside(p, h, 46)))
+      if (
+        water(p) ||
+        onRoad({ x: p.x - 29, y: p.y - 25, w: 58, h: 50 }) ||
+        this.block(p, 38) ||
+        this.houses.some((h) => inside(p, h, 46))
+      )
+        continue
+      if (dist(p, xy(324, 2528)) < 92 || (p.x >= 3600 && p.x < 4100 && p.y >= 2190 && p.y < 2600))
         continue
       if (apron.some((a) => inside(p, a))) {
         if ((p.x < 1300 && p.y < 2590) || rng() < 0.61) continue

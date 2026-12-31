@@ -1,3 +1,5 @@
+import swarm from '../audio/enjambre.mp3'
+import rescue from '../audio/rescate.mp3'
 import { clamp, dist, random } from '../core/math'
 import type { Match } from '../game/match'
 import type { Actor } from '../game/model'
@@ -8,7 +10,7 @@ import foley from '../audio/foley.mp3'
 import flyby from '../audio/pasada.mp3'
 import impact from '../audio/impacto.mp3'
 
-const recordings = { foley, theme, flyby, impact }
+const recordings = { swarm, rescue, foley, theme, flyby, impact }
 // Cada celda del banco ocupa medio segundo, con un margen de silencio a los lados.
 const steps: Record<Ground, [number, number]> = {
   grass: [0, 4],
@@ -18,7 +20,7 @@ const steps: Record<Ground, [number, number]> = {
 }
 const cues = { hover: 15, select: 16, back: 17, deploy: 18 }
 type Cue = keyof typeof cues
-type Scene = 'menu' | 'match' | 'pause'
+type Scene = 'menu' | 'match' | 'result' | 'rescue'
 
 class Sound {
   private ac?: AudioContext
@@ -189,6 +191,17 @@ class Sound {
     }
     this.sync()
   }
+  rescue() {
+    this.scene('rescue')
+    const clip = this.samples.get('rescue')
+    if (clip && this.ac) {
+      const pan = this.voice(clip, prefs.engine / 100, 1, -0.66)
+      const t = this.ac.currentTime
+      pan.linearRampToValueAtTime(0, t + 3)
+      pan.setValueAtTime(0, t + 5.5)
+      pan.linearRampToValueAtTime(0.88, t + 8.6)
+    }
+  }
   private voice(
     buffer: AudioBuffer,
     gain: number,
@@ -286,6 +299,15 @@ class Sound {
       }
       const volume = engine ? prefs.engine : prefs.combat
       if (!volume) continue
+      if (e.kind === 'swarm') {
+        const clip = this.samples.get('swarm')
+        if (clip) this.voice(clip, ((0.18 + 0.35 * gain) * volume) / 100, 1, pan * 0.6)
+        continue
+      }
+      if (e.kind === 'droneHit') {
+        this.voice(this.sample('blast'), (gain * volume) / 175, 1.3 + Math.random() * 0.42, pan)
+        continue
+      }
       if (e.kind === 'flyby') {
         const jet = this.samples.get('flyby')
         if (jet) {

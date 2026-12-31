@@ -106,7 +106,7 @@ export const gear = [
   { name: 'UAV', key: '4', price: 1500, max: 2, r: 0 },
   { name: 'Mortero', key: '5', price: 2500, max: 1, r: 148 },
   { name: 'Ataque aéreo', key: '6', price: 4500, max: 1, r: 265 },
-  { name: 'Enjambre', key: '7', price: 6000, max: 1, r: 210 },
+  { name: 'Enjambre', key: '7', price: 6000, max: 1, r: 300 },
 ]
 export const store = [
   ...gear.map((g, i) => ({ label: g.name, cost: g.price, id: i })),

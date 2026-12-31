@@ -101,7 +101,10 @@ export function ai(m: Match, a: Actor, dt: number) {
     a.dir = angle(a, point)
   }
   const d = m.map.nearDoor(a)
-  if (d) d.open = true
+  if (d && !d.open) {
+    d.open = true
+    m.map.doorVersion++
+  }
   const was = m.move(a, a.dir, a.heal ? 42 : a.pace, dt)
   a.stuck = a.pace && was < 0.18 ? a.stuck + dt : 0
   a.angle = a.dir

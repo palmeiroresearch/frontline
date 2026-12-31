@@ -11,11 +11,11 @@ TypeScript permite comprobar que el cliente y la simulación usan las mismas est
 | El combate esperaba hasta el segundo 19 incluso al aterrizar antes | Cada actor entra en combate al tocar tierra. Los bots conceden un breve margen al recién llegado si aún no ha disparado. |
 | El cierre gravitaba siempre hacia el centro del mundo | Siete etapas con centros desplazados y un perímetro futuro visible |
 | Los bots corregían choques mediante giros y cambios de dirección | Rutas en cuadrícula, enlaces transitables en caché, pausas para saquear y reacción escalonada según dificultad |
-| Se mezclaban temporizadores del navegador y tiempo de partida | El núcleo avanza en pasos de 1/60 s. Pausar congela recargas, contratos, daños, humo y zona. |
+| Se mezclaban temporizadores del navegador y tiempo de partida | El núcleo avanza en pasos de 1/60 s. Desde 7.2 la tienda y los menús bloquean la entrada del jugador y mantienen activos los temporizadores, los bots y los daños. |
 | El terreno partía de una superficie de 6000 × 6000 y se dividía en teselas | Una superficie estática de 3136 × 3136 para una isla de 4480 unidades de lado y un radar reducido, reutilizados entre partidas |
 | El campo de juego tenía proporción fija de 3 a 2 | Cámara adaptable, interfaz de pantalla completa y controles táctiles |
 
-El nuevo mapa concentra diez distritos alrededor de tres cruces del río. Hay rutas por carretera para vehículos, caminos estrechos entre edificios, zonas abiertas en la pista y un hospital con espacios interiores. Los objetos sólidos, el radar y el dibujo comparten las coordenadas del mapa. El botín, el vuelo y el cierre varían según la semilla.
+El mapa de la versión 7.2 concentra doce distritos alrededor de tres cruces del río. Hay rutas por carretera para vehículos, caminos estrechos entre edificios, zonas abiertas en la pista y un hospital con espacios interiores. Los objetos sólidos, el radar y el dibujo comparten las coordenadas del mapa. El botín, el vuelo y el cierre varían según la semilla.
 
 ## Rendimiento y alcance de las pruebas
 

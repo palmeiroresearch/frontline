@@ -1,3 +1,4 @@
+import { gear } from '../game/rules'
 import { halfRun, run } from '../game/airstrike'
 import { angle, dist, TAU, type Point } from '../core/math'
 import { districts, size } from '../game/island'
@@ -173,7 +174,11 @@ export function drawMap(g: Ctx, m: Match, im: HTMLCanvasElement, w: number, h: n
     }
   }
   for (const strike of m.strikes)
-    if (strike.kind === 5) {
+    if (strike.kind === 6) {
+      const b = pos(strike)
+      circle(g, '#4bfff237', b.x, b.y, gear[6].r * scale)
+      ring(g, '#72eddc', b.x, b.y, gear[6].r * scale, 2)
+    } else if (strike.kind === 5) {
       place(g, pos(strike), strike.angle)
       g.lineCap = 'round'
       const r = halfRun * scale

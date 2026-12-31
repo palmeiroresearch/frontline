@@ -97,7 +97,7 @@ test('Las cajas ofrecen armas, la tienda limita crédito y existencias', () => {
   assert.ok(!canBuy(m, 3))
   const t = m.time
   run(m, 120)
-  assert.equal(m.time, t)
+  assert.ok(m.time > t + 1.9)
 })
 test('Curar, recargar y cambiar de arma conservan los recursos', () => {
   const m = solo(),

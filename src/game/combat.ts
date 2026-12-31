@@ -1,3 +1,4 @@
+import { formation, swarm, updateSwarm } from './swarm'
 import { angle, clamp, dist, mix, offset, pointLine, type Point } from '../core/math'
 import type { Actor, Car, Strike } from './model'
 import type { Match } from './match'
@@ -189,10 +190,12 @@ export function launch(m: Match, p: Point) {
   m.selected = -1
   m.releaseFire = true
   if (i === 5) m.event('flyby', q, m.rotation)
+  if (i === 6) m.event('swarm', q)
   m.strikes.push({
     ...q,
     kind: i,
-    age: i < 3 ? -0.83 : i === 5 ? -run.warning : -1.8,
+    flight: i === 6 ? formation(m, q) : undefined,
+    age: i === 6 ? -swarm.warning : i < 3 ? -0.83 : i === 5 ? -run.warning : -1.8,
     owner: a,
     start: { x: a.x, y: a.y },
     angle: m.rotation,
@@ -214,16 +217,14 @@ export function strikes(m: Match, dt: number) {
       if (s.age < dt) m.event('smoke', s)
       if (s.age < 14) continue
     }
-    if (s.kind > 3) {
+    if (s.kind === 6) {
+      if (!updateSwarm(m, s, (a, n) => hurt(m, a, n, s.owner))) continue
+    } else if (s.kind > 3) {
       if (s.age < s.delay) continue
       if (s.kind === 4)
         blast(m, offset(s, s.count ? m.rng(40, 128) : 0, m.rng(0, 6.28)), 94, 109, s.owner)
       if (s.kind === 5) blast(m, impactAt(s, s.angle, s.count), run.radius, run.damage, s.owner, true)
-      if (s.kind === 6) {
-        const v = m.actors.find((a) => a !== s.owner && a.hp > 0 && dist(a, s) < 210 && !m.map.room(a))
-        if (v) blast(m, v, 52, 55, s.owner)
-      }
-      s.delay += s.kind === 6 ? 0.72 : s.kind === 4 ? 0.36 : run.interval
+      s.delay += s.kind === 4 ? 0.36 : run.interval
       if (++s.count < (s.kind === 5 ? run.count : 7)) continue
     }
     m.strikes.splice(j, 1)

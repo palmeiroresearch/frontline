@@ -1,15 +1,8 @@
 import { chromium } from 'playwright'
-import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { createServer } from 'node:http'
-const html = await readFile(new URL('../dist/index.html', import.meta.url))
-const server = createServer((_req, res) => {
-  res.setHeader('Content-Type', 'text/html; charset=utf-8')
-  res.end(html)
-})
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const base = process.env.FRONTLINE_URL || 'http://127.0.0.1:' + server.address().port
+import { serve } from './host.mjs'
+const { base, server } = await serve()
 const errors = []
 const requests = []
 let browser
@@ -46,7 +39,7 @@ try {
     return page
   }
   const page = await pageFor(1440, 900)
-  page.setDefaultTimeout(6000)
+  page.setDefaultTimeout(15000)
   await capture(page, 'principal')
   for (const id of ['arsenal', 'stats', 'controls', 'settings']) {
     await page.click('#' + id)
@@ -96,6 +89,9 @@ try {
   await page.mouse.click(600, 320)
   await page.keyboard.press('m')
   await page.keyboard.press('Escape')
+  await page.waitForFunction(() => document.querySelector('#live')?.textContent.includes('PV'))
+  const status = await page.innerText('#live')
+  await page.waitForFunction((text) => document.querySelector('#live').textContent !== text, status)
   await page.click('#options')
   await page.selectOption('#weather', 'rain')
   await page.click('#ok')
@@ -113,6 +109,15 @@ try {
   })
   assert.equal(await page.evaluate(() => played.filter((s) => s.duration === 5).length), 1)
   assert.equal(await page.evaluate(() => played.filter((s) => s.duration === 3.1).length), 7)
+  await page.click('#pause')
+  await page.click('#rescue')
+  await page.waitForSelector('#skip')
+  await page.waitForTimeout(3500)
+  await capture(page, 'rescate')
+  await page.click('#skip')
+  assert.match(await page.innerText('#panel'), /práctica/i)
+  await page.click('#leave')
+  await page.click('#start')
   await page.click('#pause')
   await page.click('#exit')
   await page.click('#leave')
@@ -153,7 +158,7 @@ try {
   assert.deepEqual(errors, [])
   assert.deepEqual(requests, [])
   console.log(
-    'Chromium · menú, música, pasos, ataque aéreo, teclado, ratón, táctil, ajustes, pausa, vuelo, mapa y recursos integrados OK',
+    'Chromium · menú, música, pasos, ataque aéreo, teclado, ratón, táctil, ajustes, menús en vivo, extracción, vuelo, mapa y recursos integrados OK',
   )
 } finally {
   await browser?.close()

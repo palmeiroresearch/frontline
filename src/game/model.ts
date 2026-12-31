@@ -33,6 +33,7 @@ export type Strike = Point & {
   owner: Actor
   age: number
   start: Point
+  flight?: import('./swarm').Flight
   delay: number
   count: number
 }
@@ -44,6 +45,8 @@ export type Event = Point & {
     | 'blast'
     | 'flyby'
     | 'airHit'
+    | 'swarm'
+    | 'droneHit'
     | 'step'
     | 'pickup'
     | 'kill'

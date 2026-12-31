@@ -8,7 +8,7 @@ import {
   Maximize,
   Minimize,
   X,
-  Pause,
+  Menu,
 } from 'lucide'
 import { random } from '../core/math'
 import { defaults, difficulties, guns, type Options } from '../game/rules'
@@ -151,13 +151,15 @@ function texture() {
 }
 export function close() {
   panel.close()
+  panel.oninput = null
+  onBack = close
   panel.innerHTML = ''
 }
 let onBack = close
 export function back() {
   onBack()
 }
-function show(
+export function show(
   title: string,
   body: string,
   returnTo = close,
@@ -168,6 +170,7 @@ function show(
   onBack = returnTo
   panel.oninput = null
   panel.className = wide ? 'wide' : ''
+  const live = !el('game').hidden && closable
   panel.innerHTML =
     (closable ? '<button class="close" id="dismiss" aria-label="Cerrar"></button>' : '') +
     '<div class="kicker">' +
@@ -175,7 +178,7 @@ function show(
     '</div><h2>' +
     title +
     '</h2>' +
-    body
+    (live ? '<div class="panelContent">' + body + '</div><div id="live">Partida en curso</div>' : body)
   if (closable) {
     icon('dismiss', X)
     el('dismiss').onclick = back
@@ -293,7 +296,7 @@ const keys = [
   ['T', 'Girar ataque aéreo'],
   ['M', 'Mapa táctico'],
   ['Clic en mapa', 'Marcar destino'],
-  ['Esc', 'Cancelar / pausa'],
+  ['Esc', 'Cancelar / menú'],
   ['O', 'Ajustes'],
 ]
 function controls(ret = close) {
@@ -346,7 +349,7 @@ export function lobby(start: (o: Options) => void) {
   refresh()
   icon('settings', Settings)
   icon('tune', SlidersHorizontal)
-  icon('pause', Pause)
+  icon('pause', Menu)
   el('controls').prepend(createElement(Keyboard))
   el('full').onclick = async () => {
     try {
@@ -394,20 +397,22 @@ export function lobby(start: (o: Options) => void) {
     }
   })
 }
-export function pause(resume: () => void, leave: () => void, option = false) {
-  const draw = () => pause(resume, leave)
+export function gameMenu(resume: () => void, leave: () => void, option = false, rescue?: () => void) {
+  const draw = () => gameMenu(resume, leave, false, rescue)
   if (option) return settings(draw)
   show(
-    'En pausa',
+    'Partida en curso',
     '<div class="stack">' +
-      button('resume', 'Continuar', 'cta') +
+      button('resume', 'Volver al combate', 'cta') +
       button('keys', 'Controles') +
       button('options', 'Ajustes') +
+      (rescue ? button('rescue', 'Ensayar extracción') : '') +
       button('exit', 'Volver al menú') +
       '</div>',
     resume,
   )
   el('resume').onclick = resume
+  if (rescue) el('rescue').onclick = rescue
   el('keys').onclick = () => controls(draw)
   el('options').onclick = () => settings(draw)
   el('exit').onclick = () => {
@@ -445,16 +450,41 @@ export function shopping(m: Match, resume: () => void) {
       button('end', 'Volver', 'cta'),
     resume,
     true,
-    'Saldo · $' + m.player.cash,
+    '<span id="balance">Saldo · $' + m.player.cash + '</span>',
   )
   el('end').onclick = resume
   for (const s of store)
     el('buy' + s.id).onclick = () => {
       buy(m, s.id)
-      shopping(m, resume)
+      liveStatus(m)
     }
 }
-export function result(m: Match, replay: () => void, leave: () => void) {
+export function liveStatus(m: Match) {
+  const status = el('live')
+  if (!status) return
+  const p = m.player
+  const msg =
+    'En juego  ·  ' +
+    timer(m.time) +
+    '  /  ' +
+    Math.ceil(p.hp) +
+    ' PV  /  ' +
+    Math.ceil(p.armor) +
+    ' blindaje'
+  if (status.textContent !== msg) status.textContent = msg
+  status.classList.toggle('alert', p.hp < 35 || m.time - p.hitAt < 1.2)
+  if (m.shopping) {
+    const balance = el('balance'),
+      txt = 'Saldo · $' + p.cash
+    if (balance.textContent !== txt) balance.textContent = txt
+    for (const s of store) {
+      const b = el('buy' + s.id) as HTMLButtonElement
+      const enabled = canBuy(m, s.id)
+      if (b.disabled === enabled) b.disabled = !enabled
+    }
+  }
+}
+export function recordResult(m: Match) {
   const p = m.player
   if (!m.training) {
     stats.games++
@@ -465,8 +495,11 @@ export function result(m: Match, replay: () => void, leave: () => void) {
     stats.best = Math.max(stats.best, p.kills)
     save('stats', stats)
   }
+}
+export function result(m: Match, replay: () => void, leave: () => void) {
+  const p = m.player
   show(
-    m.training ? 'Fin de práctica' : p.hp ? 'Victoria' : 'Eliminado',
+    m.training ? 'Fin de práctica' : p.hp ? 'La isla es tuya' : 'Eliminado',
     cards([
       [m.training ? '—' : '#' + m.rank + ' / ' + m.options.count, 'Posición'],
       [p.kills, 'Bajas'],
@@ -479,7 +512,7 @@ export function result(m: Match, replay: () => void, leave: () => void) {
       '</div>',
     leave,
     false,
-    'Isla Bruma',
+    p.hp ? 'Extracción completa · Isla Bruma' : 'Isla Bruma',
     false,
   )
   el('again').onclick = replay

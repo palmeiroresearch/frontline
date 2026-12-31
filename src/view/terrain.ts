@@ -64,7 +64,35 @@ const leaves = Array.from({ length: 12 }, (_, i) => tree(i + 1))
 export function cover(g: Ctx, b: Solid) {
   const { x, y, w, h, id, type } = b
   const p = center(b)
-  if (type === 'tree') {
+  if (type === 'beacon') {
+    place(g, p, 0)
+    poly(g, '#14202a77', -23, 11, 21, -15, 69, 57, 40, 82)
+    for (const [r, col] of [
+      [38, '#787b6b'],
+      [31, '#233238'],
+      [28, '#e5e2cb'],
+      [23, '#b14126'],
+      [17, '#efebd9'],
+      [13, '#293c43'],
+      [9, '#ffb755'],
+      [6, '#fffae2'],
+    ] as const)
+      circle(g, col, 0, 0, r)
+    for (let i = 0; i < 12; i++) {
+      g.rotate(TAU / 12)
+      rect(g, '#283435', 24, -1, 6, 2)
+    }
+    g.restore()
+  } else if (type === 'solar') {
+    rect(g, '#16212d77', x + 5, y + 10, w, h)
+    rect(g, '#9ca9ac', x - 2, y - 2, w + 4, h + 4)
+    rect(g, '#172d44', x, y, w, h)
+    for (let i = 0; i < 8; i++)
+      for (let j = 0; j < 3; j++)
+        rect(g, (i + j + id) % 5 === 0 ? '#416584' : '#314b6a', x + 1 + i * 10, y + 1 + j * 9, 9, 8)
+    poly(g, '#a2e2ff3d', x + 4, y, x + 36, y, x + 16, y + h, x, y + h, x, y + 7)
+    line(g, '#a0afb8', 2, x + 40, y, x + 40, y + h)
+  } else if (type === 'tree') {
     const s = 78 + (id % 5) * 11
     circle(g, '#10272856', p.x + 14, p.y + 21, s * 0.4)
     circle(g, '#101f2266', p.x + 6, p.y + 10, s * 0.32)
@@ -189,15 +217,28 @@ function paintIsland(g: Ctx) {
       y = rand(0, size)
     circle(g, ['#3f683d27', '#c8ba742a', '#41634123', '#e5b46c24'][i % 4], x, y, rand(16, 117))
   }
-  for (let i = 0; i < 16000; i++) {
-    const x = rand(0, size),
-      y = rand(0, size)
+  // Un único patrón para la hierba evita recortar cada brizna contra la costa.
+  const grass = surface(768)
+  const blades = [new Path2D(), new Path2D()]
+  for (let i = 0; i < 470; i++) {
+    const x = rand(0, 768),
+      y = rand(0, 768)
     for (let j = 0; j < 10; j++) {
       const q = x + rand(-25, 25),
-        k = y + rand(-18, 18)
-      poly(g, j % 2 ? '#46522744' : '#dbc97d6b', q, k, q + rand(-3, 3), k - rand(2, 8), q + 2, k)
+        k = y + rand(-18, 18),
+        path = blades[j % 2]
+      path.moveTo(q, k)
+      path.lineTo(q + rand(-3, 3), k - rand(2, 8))
+      path.lineTo(q + 2, k)
+      path.closePath()
     }
   }
+  grass.fillStyle = '#dbc97d6b'
+  grass.fill(blades[0])
+  grass.fillStyle = '#46522744'
+  grass.fill(blades[1])
+  g.fillStyle = g.createPattern(grass.canvas, 'repeat')!
+  g.fillRect(0, 0, size, size)
   for (const a of apron) {
     rect(g, '#8c8e75', a.x - 12, a.y - 12, a.w + 24, a.h + 24)
     rect(g, '#929080', a.x, a.y, a.w, a.h)
@@ -279,21 +320,22 @@ function buildTerrain(map: Island) {
   for (const [x, y] of [
     [1375, 670],
     [2520, 1800],
-    [2460, 3290],
+    [2430, 3190],
   ]) {
     ring(g, '#efe7c0a8', x, y, 46, 5)
     label(g, 'H', x, y, 66, '#efe7c0')
   }
-  const im = g.getImageData(0, 0, g.canvas.width, g.canvas.height),
-    data = im.data,
+  const grain = surface(256),
+    im = grain.createImageData(256, 256),
     r = random(500)
-  for (let i = 0; i < data.length; i += 4) {
-    const n = r(-12, 12)
-    data[i] += n
-    data[i + 1] += n
-    data[i + 2] += n
+  for (let i = 0; i < im.data.length; i += 4) {
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = r(0, 256)
+    im.data[i + 3] = 24
   }
-  g.putImageData(im, 0, 0)
+  grain.putImageData(im, 0, 0)
+  g.resetTransform()
+  g.fillStyle = g.createPattern(grain.canvas, 'repeat')!
+  g.fillRect(0, 0, g.canvas.width, g.canvas.height)
   const radar = surface(1200)
   radar.drawImage(g.canvas, 0, 0, 1200, 1200)
   radar.scale(1200 / size, 1200 / size)

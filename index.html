@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0c1416" />
+    <meta name="frontline-build" content="__FRONTLINE_BUILD__" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/frontline.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
     <title>FRONTLINE — Isla Bruma</title>
     <link
       rel="icon"
@@ -72,13 +76,15 @@
         </button>
       </section>
       <footer>
-        <span><i class="dot"></i> Modo local</span><span>v7.1.0</span
+        <span><i class="dot"></i> <b id="offline">Modo local</b></span
+        ><span>v7.2.0</span><button id="install" hidden>Instalar</button
         ><button id="controls">Controles</button>
       </footer>
     </main>
     <section id="game" hidden>
       <canvas id="field" aria-label="Campo de batalla"></canvas>
-      <button id="pause" aria-label="Pausar partida" title="Pausa (Esc)"></button>
+      <button id="pause" aria-label="Menú de partida" title="Menú (Esc)"></button>
+      <button id="skip" hidden>Omitir ›</button>
       <div id="touch"></div>
     </section>
     <dialog id="panel"></dialog>

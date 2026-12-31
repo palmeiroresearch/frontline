@@ -1,3 +1,4 @@
+import { drawSwarm } from './swarm'
 import { AirstrikeArt, corridor } from './airstrike'
 import { clamp, dist, inside, mix, offset, random, TAU, xy, type Point } from '../core/math'
 import { size } from '../game/island'
@@ -5,7 +6,7 @@ import { smokeRadius, target, visible } from '../game/combat'
 import type { Match } from '../game/match'
 import { gear } from '../game/rules'
 import { prefs } from '../ui/lobby'
-import { circle, glow, label, line, mono, orange, place, poly, rect, ring, type Ctx } from './draw'
+import { circle, glow, label, line, mono, place, poly, rect, ring, type Ctx } from './draw'
 import { terrain, roof } from './terrain'
 import { loot, operator, vehicle } from './sprites'
 import { bounds, drawMap } from './map'
@@ -31,6 +32,9 @@ export class Renderer {
   private zoom = 1
   private mask?: Path2D
   private nextMask = 0
+  private maskOrigin = xy(-1, -1)
+  private maskDoors = -1
+  private maskQuality = -1
   private cam = xy(0, 0)
   private cursor = xy(0, 0)
   constructor(
@@ -39,6 +43,9 @@ export class Renderer {
   ) {
     this.g = canvas.getContext('2d', { alpha: false })!
     this.imgs = terrain(m.map)
+  }
+  get floor() {
+    return this.imgs.floor
   }
   toWorld(p: Point) {
     return xy(
@@ -65,7 +72,7 @@ export class Renderer {
       if (e.kind === 'hit' && e.source === 0) this.shake = 6
       if (e.kind === 'shot' && e.source === 0) this.shake = e.value === 3 ? 6 : 2
       if (dist(e, m.player) > 850) continue
-      const blast = e.kind === 'blast',
+      const blast = e.kind === 'blast' || e.kind === 'droneHit',
         spark = e.kind === 'spark',
         blood = e.kind === 'hit',
         shot = e.kind === 'shot',
@@ -81,7 +88,7 @@ export class Renderer {
           duration: 0.48,
           type: 'flare',
         })
-        this.shake = Math.max(0, 12 - dist(e, m.player) / 40)
+        this.shake = Math.max(this.shake, (e.kind === 'droneHit' ? 3 : 12) - dist(e, m.player) / 40)
       }
       if (!blast && !spark && !blood && !shot && !dust) continue
       const n = blast ? 28 : spark || blood ? 6 : dust ? 2 : 1
@@ -185,7 +192,15 @@ export class Renderer {
   private shadows(g: Ctx, m: Match) {
     if (!prefs.detail) return
     const a = m.player
-    if (!this.mask || m.time >= this.nextMask) {
+    if (
+      !this.mask ||
+      this.maskDoors !== m.map.doorVersion ||
+      prefs.detail !== this.maskQuality ||
+      (m.time >= this.nextMask && (this.maskOrigin.x !== a.x || this.maskOrigin.y !== a.y))
+    ) {
+      this.maskOrigin = xy(a.x, a.y)
+      this.maskDoors = m.map.doorVersion
+      this.maskQuality = prefs.detail
       const shape = new Path2D(),
         n = prefs.detail === 2 ? 280 : 168
       shape.rect(-2500, -2500, 9500, 9500)
@@ -211,6 +226,19 @@ export class Renderer {
     const box = { x: this.cam.x - w / 2, y: this.cam.y - h / 2, w, h }
     const show = (o: Point, r = 50) => inside(o, box, r)
     g.drawImage(this.imgs.floor, 0, 0, size, size)
+    if (show({ x: 324, y: 2528 }, 410)) {
+      place(g, xy(324, 2528), t * 0.96)
+      const beam = g.createLinearGradient(0, 0, 410, 0)
+      beam.addColorStop(0, '#fff6bd99')
+      beam.addColorStop(1, '#fff6bd00')
+      g.fillStyle = beam
+      g.beginPath()
+      g.moveTo(0, 0)
+      g.arc(0, 0, 410, -0.136, 0.136)
+      g.fill()
+      glow(g, '#fffbd7', 0, 0, 26)
+      g.restore()
+    }
     for (const b of m.map.houses) if (b !== home && show(b, 300)) roof(g, b)
     for (const o of m.map.walls) {
       if (!show(o, 280) || o.open) continue
@@ -303,7 +331,8 @@ export class Renderer {
               r * 0.76,
             )
         }
-      } else if (s.kind === 5) corridor(g, s, s.angle, t, s)
+      } else if (s.kind === 6) drawSwarm(g, s, t, s)
+      else if (s.kind === 5) corridor(g, s, s.angle, t, s)
       else this.area(s, s.kind, s.angle, false)
     }
     this.air.draw(g, t, prefs.detail, a)
@@ -319,16 +348,11 @@ export class Renderer {
     const g = this.g,
       r = gear[i].r,
       c = friendly ? '#fbcd72' : '#ff6336'
+    if (i === 6) return drawSwarm(g, p, this.m.time)
     if (i === 5) return corridor(g, p, angleRad, this.m.time)
     place(g, p, angleRad)
     circle(g, c + '33', 0, 0, r)
     ring(g, c, 0, 0, r, 2)
-    if (i === 6)
-      for (let k = 0; k < 7; k++) {
-        const b = offset(xy(0, 0), 142, this.m.time * 2 + (k * TAU) / 7)
-        circle(g, '#152428', b.x, b.y, 6)
-        circle(g, orange, b.x, b.y, 3)
-      }
     g.restore()
   }
 }
