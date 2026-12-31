@@ -1,3 +1,4 @@
+import { AirstrikeArt, corridor } from './airstrike'
 import { clamp, dist, inside, mix, offset, random, TAU, xy, type Point } from '../core/math'
 import { size } from '../game/island'
 import { smokeRadius, target, visible } from '../game/combat'
@@ -22,6 +23,7 @@ type Effect = Point & {
 export class Renderer {
   private g: Ctx
   private imgs
+  private air = new AirstrikeArt()
   private fx: Effect[] = []
   private shake = 0
   private hit = 0
@@ -54,6 +56,11 @@ export class Renderer {
     const m = this.m,
       rand = this.rand
     for (const e of m.events) {
+      if (e.kind === 'flyby' || e.kind === 'airHit') {
+        this.air.receive(e, m.time)
+        if (e.kind === 'airHit') this.shake = Math.max(this.shake, 7 - dist(e, m.player) / 70)
+        continue
+      }
       if (e.kind === 'hit' && e.value === 0) this.hit = 0.17
       if (e.kind === 'hit' && e.source === 0) this.shake = 6
       if (e.kind === 'shot' && e.source === 0) this.shake = e.value === 3 ? 6 : 2
@@ -226,6 +233,7 @@ export class Renderer {
         )
       }
     }
+    this.air.floor(g, m.time)
     this.shadows(g, m)
     for (const b of m.loot) if (!b.used && show(b) && m.map.room(b) === home) loot(g, b, t)
     for (const v of m.cars) if (show(v)) vehicle(g, v)
@@ -295,8 +303,10 @@ export class Renderer {
               r * 0.76,
             )
         }
-      } else this.area(s, s.kind, s.angle, false)
+      } else if (s.kind === 5) corridor(g, s, s.angle, t, s)
+      else this.area(s, s.kind, s.angle, false)
     }
+    this.air.draw(g, t, prefs.detail, a)
     if (m.selected >= 0) {
       const b = target(m, this.toWorld(this.cursor))
       g.setLineDash([5, 6])
@@ -309,16 +319,10 @@ export class Renderer {
     const g = this.g,
       r = gear[i].r,
       c = friendly ? '#fbcd72' : '#ff6336'
+    if (i === 5) return corridor(g, p, angleRad, this.m.time)
     place(g, p, angleRad)
-    if (i === 5) {
-      rect(g, c + '33', -r, -84, 2 * r, 168)
-      g.strokeStyle = c
-      g.lineWidth = 2
-      g.strokeRect(-r, -84, 2 * r, 168)
-    } else {
-      circle(g, c + '33', 0, 0, r)
-      ring(g, c, 0, 0, r, 2)
-    }
+    circle(g, c + '33', 0, 0, r)
+    ring(g, c, 0, 0, r, 2)
     if (i === 6)
       for (let k = 0; k < 7; k++) {
         const b = offset(xy(0, 0), 142, this.m.time * 2 + (k * TAU) / 7)

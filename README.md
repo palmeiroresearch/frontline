@@ -1,4 +1,4 @@
-# Frontline 7.0 · Isla Bruma
+# Frontline 7.1 · Isla Bruma
 
 Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca una ruta hasta la próxima zona segura. Gana el último combatiente en pie.
 
@@ -6,9 +6,19 @@ Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca
 
 ## Jugar
 
+[Abrir Frontline en Cloudflare](https://frontline.palmeiro-research.workers.dev/)
+
 La versión 7 funciona **en local, con una persona por partida**. En el menú, pulsa la tarjeta **Isla Bruma** para elegir entre entrenamiento y partidas de 2, 10, 20, 40 o 60 combatientes en total. También puedes cambiar la dificultad, el ritmo de la zona y el inicio en avión. El modo predeterminado incluye 39 bots.
 
 En entrenamiento empiezas con 25 000 créditos y todos los apoyos. Desactiva el avión para aparecer cerca de la estación de Ciudadela. Explora sin límite de tiempo y usa la pausa para volver al menú.
+
+### Sonido y ataque aéreo
+
+El botón de ondas junto al altavoz reproduce o pausa la música de Isla Bruma. Algunos navegadores esperan a que pulses un botón para habilitar el audio. En **Ajustes** puedes regular la música, los botones y los pasos por separado. Al caminar, las pisadas cambian según el terreno y se amortiguan detrás de los muros.
+
+Para probar el ataque aéreo en entrenamiento, pulsa **6**, apunta lejos de tu posición y gira el recorrido con **T**. Las flechas indican la dirección del caza. Haz clic para confirmar. El contorno marca el alcance de los siete impactos y se acorta a medida que caen las bombas.
+
+![El caza pasa sobre Ciudadela y las bombas impactan en la zona señalada](docs/ataque-aereo.jpg)
 
 ### Ejecutar desde el código fuente
 
@@ -63,7 +73,8 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 | `src/game/rules.ts` | Cupos, dificultad, armas, equipamiento y precios |
 | `src/game/island.ts`, `zone.ts` | Distritos, colisiones, navegación y zona segura |
 | `src/game/bots.ts` | Percepción, reacción, búsqueda de recursos y retirada |
-| `src/game/combat.ts`, `inventory.ts` | Disparos, daños, contratos, economía y apoyos |
+| `src/game/combat.ts`, `inventory.ts`, `airstrike.ts` | Disparos, daños, contratos, economía y apoyos |
+| `src/audio/` | Tema del menú, banco de pasos y botones, caza e impactos |
 | `src/view/` | Terreno, sprites, efectos, radar, HUD y audio |
 | `src/ui/` | Menús, controles y preferencias |
 | `src/main.ts` | Ciclo del navegador, pausa y reinicio |
@@ -79,6 +90,6 @@ npm run build
 npm run test:browser
 ```
 
-La última prueba usa Playwright. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba sirve el HTML compilado por HTTP local, abre partidas y comprueba que todos los recursos están integrados.
+La última prueba usa Playwright. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL.
 
-Las ilustraciones del menú se crearon para Frontline. Los sprites y efectos se dibujan en Canvas 2D. El audio de acciones se sintetiza con Web Audio. Los iconos proceden de Lucide y las fuentes Anton, Barlow, Barlow Condensed e IBM Plex Mono se distribuyen mediante Fontsource.
+Las ilustraciones del menú se crearon para Frontline. Los sprites y efectos se dibujan en Canvas 2D. Web Audio mezcla la música y los efectos originales creados con Sound con los sonidos de combate sintetizados en el navegador. Los iconos proceden de Lucide y las fuentes Anton, Barlow, Barlow Condensed e IBM Plex Mono se distribuyen mediante Fontsource.

@@ -103,7 +103,7 @@ export function operator(g: Ctx, a: Actor, time: number) {
   place(g, a, a.angle)
   if (a.slide) g.scale(1.28, 0.73)
   for (const i of [-1, 1]) {
-    const leg = Math.sin(a.walk / 10) * i * 7
+    const leg = a.speed && !a.slide ? Math.cos(a.stride * Math.PI) * i * 7 : 0
     rect(g, black, -13 + leg, i * 7 - 4, 16, 8)
     rect(g, '#746448', -11 + leg, i * 7 - 3, 10, 6)
   }

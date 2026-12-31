@@ -25,11 +25,15 @@ function resume() {
   controls.clear()
   last = performance.now()
   accum = 0
-  if (match) match.shopping = false
+  if (match) {
+    match.shopping = false
+    audio.scene('match')
+  }
 }
 function leave() {
   cancelAnimationFrame(request)
   match = undefined
+  audio.scene('menu')
   map = false
   resume()
   el('game').hidden = true
@@ -38,6 +42,7 @@ function leave() {
 function stop(options = false) {
   if (!match || match.finished || panel.open) return
   controls.clear()
+  audio.scene('pause')
   pause(resume, leave, options)
 }
 function action(code: string) {
@@ -68,7 +73,6 @@ function action(code: string) {
 }
 function start(options: Options) {
   cancelAnimationFrame(request)
-  audio.init()
   match = new Match(options, Math.floor(Math.random() * 4294967296))
   view = new Renderer(field, match)
   map = false
@@ -96,8 +100,12 @@ function loop(now: number) {
     }
     controls.update(m.player.flight, map, !!m.player.car)
     view.draw(controls.pointer, map, controls.input.ads, controls.touch, dt, Math.round(fps))
-    if (m.shopping) shopping(m, resume)
+    if (m.shopping) {
+      audio.scene('pause')
+      shopping(m, resume)
+    }
     if (m.finished) {
+      audio.scene('pause')
       result(m, () => start(m.options), leave)
       return
     }
@@ -110,3 +118,4 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stop()
 })
 lobby(start)
+audio.bindMenu()

@@ -1,3 +1,4 @@
+import { run } from '../game/airstrike'
 import { angle, dist, offset, xy, type Point } from '../core/math'
 import { district } from '../game/island'
 import { nearby } from '../game/inventory'
@@ -210,6 +211,18 @@ export function hud(
       '700 "Barlow Condensed"',
       3,
     )
+  }
+  const incoming = m.strikes.find((s) => s.kind === 5)
+  if (incoming) {
+    const top = small ? 64 : 76
+    const remaining = Math.max(0, -incoming.age)
+    const title = remaining
+      ? 'ATAQUE AÉREO   /   ' + remaining.toFixed(1) + ' s'
+      : 'ATAQUE AÉREO   /   IMPACTO'
+    const y = small && w < 600 ? h * 0.29 : top
+    rect(g, ink, mid - 103, y - 14, 206, 29)
+    rect(g, orange, mid - 103, y + 14, 206 * (1 - remaining / run.warning), 2)
+    label(g, title, mid, y, 15, '#ffbe7d')
   }
   const o = nearby(m)
   const hint = a.heal

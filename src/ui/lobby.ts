@@ -24,7 +24,10 @@ const base = {
   ...defaults,
   volume: 60,
   combat: 85,
-  steps: 65,
+  steps: 55,
+  music: 42,
+  buttons: 62,
+  musicOn: true,
   engine: 55,
   sound: true,
   detail: 1,
@@ -95,7 +98,7 @@ function icon(id: string, node: Parameters<typeof createElement>[0], label?: str
     el(id).setAttribute('aria-label', label)
   }
 }
-function refresh() {
+export function refresh() {
   el('details').textContent =
     prefs.count === 1
       ? 'Entrenamiento libre'
@@ -107,6 +110,7 @@ function refresh() {
     document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa',
   )
   save('options', prefs)
+  document.dispatchEvent(new Event('frontline:preferences'))
 }
 function texture() {
   const rand = random(47)
@@ -222,6 +226,8 @@ function settings(ret = close) {
     'Ajustes',
     toggle('audio', 'Activar sonido', prefs.sound) +
       range('volume', 'Volumen general', prefs.volume) +
+      range('music', 'Música del menú', prefs.music) +
+      range('buttons', 'Botones', prefs.buttons) +
       range('combat', 'Combate', prefs.combat) +
       range('steps', 'Pasos', prefs.steps) +
       range('engine', 'Motores', prefs.engine) +
@@ -247,11 +253,12 @@ function settings(ret = close) {
       '</div>',
     ret,
   )
-  panel.oninput = () => {
-    for (const k of ['volume', 'combat', 'steps', 'engine'] as const) {
+  panel.oninput = (event) => {
+    for (const k of ['volume', 'music', 'buttons', 'combat', 'steps', 'engine'] as const) {
       prefs[k] = +input(k).value
       el(k + 'Out').textContent = prefs[k] + '%'
     }
+    if (event.target === input('music')) prefs.musicOn = prefs.music > 0
     prefs.sound = input('audio').checked
     prefs.detail = +input('detail').value
     prefs.weather = input('weather').value

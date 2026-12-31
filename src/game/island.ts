@@ -118,6 +118,14 @@ export const apron: Box[] = [
   { x: 1670, y: 2800, w: 810, h: 455 },
   { x: 2950, y: 800, w: 550, h: 550 },
 ]
+export type Ground = 'grass' | 'road' | 'wood' | 'water'
+export function groundAt(map: Island, p: Point): Ground {
+  if (water(p)) return 'water'
+  const room = map.room(p)
+  if (room) return room.style === 0 || room.style === 2 ? 'wood' : 'road'
+  if (asphalt(p) || apron.some((b) => inside(p, b))) return 'road'
+  return 'grass'
+}
 const cell = 160,
   stride = 32
 export class Island {

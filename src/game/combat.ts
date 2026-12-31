@@ -1,6 +1,7 @@
 import { angle, clamp, dist, mix, offset, pointLine, type Point } from '../core/math'
 import type { Actor, Car, Strike } from './model'
 import type { Match } from './match'
+import { run, impactAt } from './airstrike'
 import { gear, guns } from './rules'
 
 export function reload(m: Match, a: Actor) {
@@ -96,8 +97,8 @@ function hitCar(m: Match, v: Car, dmg: number, owner: Actor) {
   }
   blast(m, v, 94, 130, owner)
 }
-function blast(m: Match, p: Point, r: number, dmg: number, by: Actor) {
-  m.event('blast', p, r)
+function blast(m: Match, p: Point, r: number, dmg: number, by: Actor, aerial = false) {
+  m.event(aerial ? 'airHit' : 'blast', p, r)
   for (const a of m.actors) {
     const d = dist(a, p)
     if (d < r && a.hp > 0 && m.map.ray(p, a) > 1) hurt(m, a, dmg * (1 - (0.78 * d) / r), by)
@@ -187,10 +188,11 @@ export function launch(m: Match, p: Point) {
   a.inventory[i]--
   m.selected = -1
   m.releaseFire = true
+  if (i === 5) m.event('flyby', q, m.rotation)
   m.strikes.push({
     ...q,
     kind: i,
-    age: i < 3 ? -0.83 : -1.8,
+    age: i < 3 ? -0.83 : i === 5 ? -run.warning : -1.8,
     owner: a,
     start: { x: a.x, y: a.y },
     angle: m.rotation,
@@ -216,13 +218,13 @@ export function strikes(m: Match, dt: number) {
       if (s.age < s.delay) continue
       if (s.kind === 4)
         blast(m, offset(s, s.count ? m.rng(40, 128) : 0, m.rng(0, 6.28)), 94, 109, s.owner)
-      if (s.kind === 5) blast(m, offset(s, (s.count - 3) * 76, s.angle), 106, 135, s.owner)
+      if (s.kind === 5) blast(m, impactAt(s, s.angle, s.count), run.radius, run.damage, s.owner, true)
       if (s.kind === 6) {
         const v = m.actors.find((a) => a !== s.owner && a.hp > 0 && dist(a, s) < 210 && !m.map.room(a))
         if (v) blast(m, v, 52, 55, s.owner)
       }
-      s.delay += s.kind === 6 ? 0.72 : s.kind === 4 ? 0.36 : 0.16
-      if (++s.count < 7) continue
+      s.delay += s.kind === 6 ? 0.72 : s.kind === 4 ? 0.36 : run.interval
+      if (++s.count < (s.kind === 5 ? run.count : 7)) continue
     }
     m.strikes.splice(j, 1)
   }

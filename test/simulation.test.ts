@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import { center, dist, trace, xy } from '../src/core/math'
 import { Match } from '../src/game/match'
 import { idle } from '../src/game/model'
-import { Island, Navigator, water } from '../src/game/island'
+import { groundAt, Island, Navigator, water } from '../src/game/island'
 import { defaults, gear, planLobby, STEP, weapon } from '../src/game/rules'
 import { buy, canBuy, interact, open } from '../src/game/inventory'
 import { bullets, fire, hurt, visible } from '../src/game/combat'
 import { Zone } from '../src/game/zone'
+import { impactAt, run as strikeRun } from '../src/game/airstrike'
 
 const solo = () => new Match({ ...defaults, count: 1, flight: false }, 4096)
 const run = (m: Match, n: number) => {
@@ -186,4 +187,51 @@ test('Mismo mapa, semilla y entradas producen los mismos resultados sin DOM', ()
     return m.actors.map((a) => [a.x, a.y, a.hp, a.current.ammo, a.kills, a.armor])
   }
   assert.deepEqual(snapshot(), snapshot())
+})
+test('Las pisadas distinguen cuatro superficies y siguen la distancia recorrida', () => {
+  const m = solo(),
+    p = m.player
+  assert.equal(groundAt(m.map, xy(10, 10)), 'water')
+  assert.equal(groundAt(m.map, xy(1350, 1330)), 'grass')
+  assert.equal(groundAt(m.map, xy(2090, 2220)), 'road')
+  assert.equal(groundAt(m.map, center(m.map.houses.find((h) => h.style === 0)!)), 'wood')
+
+  const walk = (speed: number) => {
+    Object.assign(p, xy(2090, 2020), { stride: 0.5 })
+    m.events.length = 0
+    for (let i = 0; i < 240; i++) {
+      m.move(p, Math.floor(i / 60) % 2 ? -Math.PI / 2 : Math.PI / 2, speed, STEP)
+    }
+    return m.events.filter((e) => e.kind === 'step').length
+  }
+  assert.equal(walk(148), 9)
+  assert.equal(walk(0), 0)
+  assert.equal(walk(217), 12)
+  p.slide = 1
+  assert.equal(walk(360), 0)
+})
+test('La pasada rotada consume una carga y respeta los siete puntos y tiempos de impacto', () => {
+  const m = solo(),
+    p = m.player,
+    heading = Math.PI / 12
+  const target = xy(p.x + 450, p.y)
+  const charges = p.inventory[5]
+  m.step({ ...idle(), actions: ['Digit6', 'KeyT'], target, fire: true })
+  assert.equal(p.inventory[5], charges - 1)
+  assert.deepEqual(
+    m.events.filter((e) => e.kind === 'flyby').map((e) => e.value),
+    [heading],
+  )
+  let hits = 0
+  for (let i = 0; i < 200; i++) {
+    m.step(idle())
+    for (const e of m.events.filter((e) => e.kind === 'airHit')) {
+      assert.ok(dist(e, impactAt(target, heading, hits)) < 1e-6)
+      assert.ok(Math.abs(m.time - strikeRun.warning - hits * strikeRun.interval) < STEP * 1.01)
+      assert.equal(e.value, strikeRun.radius)
+      hits++
+    }
+  }
+  assert.equal(hits, 7)
+  assert.equal(m.strikes.length, 0)
 })

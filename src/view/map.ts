@@ -1,3 +1,4 @@
+import { halfRun, run } from '../game/airstrike'
 import { angle, dist, TAU, type Point } from '../core/math'
 import { districts, size } from '../game/island'
 import type { Match } from '../game/match'
@@ -171,6 +172,16 @@ export function drawMap(g: Ctx, m: Match, im: HTMLCanvasElement, w: number, h: n
       circle(g, air ? '#ffc679' : '#ff4e45', v.x, v.y, 3)
     }
   }
+  for (const strike of m.strikes)
+    if (strike.kind === 5) {
+      place(g, pos(strike), strike.angle)
+      g.lineCap = 'round'
+      const r = halfRun * scale
+      line(g, '#ff442878', run.radius * 2 * scale, -r, 0, r, 0)
+      line(g, '#fff9e7', 2, -r, 0, r, 0)
+      poly(g, '#fff9e7', r + 5, 0, r - 4, -4, r - 4, 4)
+      g.restore()
+    }
   if (m.marker) {
     const v = pos(m.marker)
     line(g, '#97efff', 2, v.x - 10, v.y, v.x + 10, v.y)

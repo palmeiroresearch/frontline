@@ -42,6 +42,8 @@ export type Event = Point & {
     | 'hit'
     | 'spark'
     | 'blast'
+    | 'flyby'
+    | 'airHit'
     | 'step'
     | 'pickup'
     | 'kill'
@@ -64,6 +66,7 @@ export class Actor {
   angle = 0
   speed = 0
   walk = 0
+  stride = 0.75
   heal = 0
   blind = 0
   slide = 0

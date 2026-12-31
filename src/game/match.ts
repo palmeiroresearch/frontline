@@ -148,9 +148,18 @@ export class Match {
       v.y = a.y
       if (d > 0) v.a = dir
     }
-    a.walk += d
-    if (Math.floor(a.walk / 32) !== Math.floor((a.walk - d) / 32))
-      this.event(v ? 'track' : 'step', a, wet || v?.boat ? 1 : 0)
+    if (v) {
+      a.walk += d
+      if (Math.floor(a.walk / 32) !== Math.floor((a.walk - d) / 32))
+        this.event('track', a, Number(v.boat))
+    } else if (!a.slide && d) {
+      // Fracción del paso acumulada por distancia real. Una pared o un cambio
+      // de velocidad no deben disparar un segundo sonido.
+      const strideLength = wet ? 48 : clamp(48 + a.speed * 0.12, 52, 74)
+      const before = Math.floor(a.stride)
+      a.stride += d / strideLength
+      if (Math.floor(a.stride) !== before) this.event('step', a, Number(wet))
+    }
     return d
   }
   private descend(a: Actor, i: Input, dt: number) {
