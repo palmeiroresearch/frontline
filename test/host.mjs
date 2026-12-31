@@ -8,12 +8,15 @@ export async function serve() {
     '.webmanifest': 'application/manifest+json',
     '.png': 'image/png',
     '.js': 'text/javascript',
+    '.bin': 'application/octet-stream',
   }
   const root = new URL('../dist/', import.meta.url)
   const files = new Map()
   for (const name of [
     'index.html',
     'ligero.html',
+    'frontline.bin',
+    'ligero.bin',
     'prueba.html',
     'frontline.webmanifest',
     'icon-192.png',

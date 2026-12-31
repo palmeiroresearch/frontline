@@ -35,6 +35,7 @@ try {
       }),
     )
     await p.goto('http://127.0.0.1:' + listener.address().port)
+    await p.waitForSelector('#loading', { state: 'detached' })
     await p.evaluate(() => document.fonts.ready)
     await capture(p, touch ? 'menu-phone' : 'menu')
     await p.click('#server')

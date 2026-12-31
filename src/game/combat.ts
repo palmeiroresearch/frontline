@@ -1,3 +1,4 @@
+import { sameTeam, eliminated } from './domination'
 import { protectedOnLanding } from './descent'
 import { formation, swarm, updateSwarm } from './swarm'
 import { angle, clamp, dist, mix, offset, pointLine, type Point } from '../core/math'
@@ -44,6 +45,7 @@ export function fire(m: Match, a: Actor, focused = false) {
   }
 }
 export function hurt(m: Match, a: Actor, amount: number, by?: Actor, shield = true) {
+  if (by && by !== a && sameTeam(a, by)) return
   if (a.hp <= 0 || a.flight !== 'ground' || (by && by !== a && protectedOnLanding(m, a))) return
   const armor = shield ? Math.min(a.armor, amount * 0.62) : 0
   a.armor -= armor
@@ -63,28 +65,30 @@ export function hurt(m: Match, a: Actor, amount: number, by?: Actor, shield = tr
     a.car = undefined
   }
   m.alive--
-  if (a.human) {
+  if (m.dom) eliminated(m, a, by)
+  else if (a.human) {
     m.seats[a.id].rank = m.alive + 1
     m.seats[a.id].shopping = false
   }
   if (by && by !== a) {
     by.kills++
-    by.cash += 500
+    if (!m.dom) by.cash += 500
     if (by.human) {
-      m.note('Baja · ' + a.name + '  +$500', by)
+      m.note('Baja · ' + a.name + (m.dom ? '  +100' : '  +$500'), by)
       m.event('kill', by)
       for (const [i, n] of [3, 5, 8, 12].entries())
-        if (by.kills % n === 0) {
+        if ((m.dom ? by.streak : by.kills) % n === 0) {
           by.inventory[3 + i] = Math.min(gear[3 + i].max, by.inventory[3 + i] + 1)
           m.note('Racha · ' + gear[i + 3].name, by)
         }
     }
   }
   m.feed.unshift({
-    text: (by ? (by === a ? 'Explosión' : by.name) : 'Zona') + '   ▸   ' + a.name,
+    text: (by ? (by === a ? 'Explosión' : by.name) : a.left ? 'Abandono' : 'Zona') + '   ▸   ' + a.name,
     at: m.time,
   })
   if (m.feed.length > 3) m.feed.pop()
+  if (m.dom) return
   m.loot.push({ kind: 'weapon', x: a.x, y: a.y, gun: a.current }, { kind: 'cash', x: a.x + 7, y: a.y })
   for (const [id, seat] of m.seats.entries()) {
     if (seat.mission?.target !== a) continue
@@ -134,6 +138,7 @@ export function bullets(m: Match, dt: number) {
     for (const a of m.actors) {
       if (
         a === s.owner ||
+        sameTeam(a, s.owner) ||
         a.hp <= 0 ||
         protectedOnLanding(m, a) ||
         a.flight !== 'ground' ||
@@ -225,7 +230,14 @@ export function strikes(m: Match, dt: number) {
     if (s.kind === 0) blast(m, s, 102, 138, s.owner)
     if (s.kind === 1) {
       m.event('flash', s)
-      for (const a of m.actors) if (dist(a, s) < 155 && m.map.ray(a, s) > 1) a.blind = 2.8
+      for (const a of m.actors)
+        if (
+          (!sameTeam(a, s.owner) || a === s.owner) &&
+          !protectedOnLanding(m, a) &&
+          dist(a, s) < 155 &&
+          m.map.ray(a, s) > 1
+        )
+          a.blind = 2.8
     }
     if (s.kind === 2) {
       if (s.age < dt) m.event('smoke', s)

@@ -1,10 +1,11 @@
 import { dist2 } from '../src/core/math'
 import type { Actor, Event } from '../src/game/model'
 import type { Match } from '../src/game/match'
+import { scoreboard, sameTeam } from '../src/game/domination'
 import { visible } from '../src/game/combat'
 
 // El renderizador siempre ve al jugador local en el índice cero.
-export function snapshot(m: Match, id: number, events: Event[], ack: number) {
+export function snapshot(m: Match, id: number, events: Event[], ack: number, board = true) {
   const a = m.actors[id],
     seat = m.seats[id]
   const index = (n: number) => (n === id ? 0 : n === 0 ? id : n)
@@ -16,8 +17,8 @@ export function snapshot(m: Match, id: number, events: Event[], ack: number) {
   for (const b of m.actors) {
     if (!b.hp || b === a || b.flight === 'plane') continue
     const flying = b.flight !== 'ground'
-    if ((air && flying) || seat.uav > 0 || m.time - b.shotAt < 1.2)
-      radar.push([Math.round(b.x), Math.round(b.y), +flying])
+    if (sameTeam(a, b) || (air && flying) || seat.uav > 0 || m.time - b.shotAt < 1.2)
+      radar.push([Math.round(b.x), Math.round(b.y), sameTeam(a, b) ? 2 : +flying])
     if (!nearby(b) || b.car) continue
     if (
       flying
@@ -30,6 +31,8 @@ export function snapshot(m: Match, id: number, events: Event[], ack: number) {
     seen.add(b.id)
     actors.push({
       id: index(b.id),
+      team: b.team,
+      safeUntil: b.safeUntil,
       x: b.x,
       y: b.y,
       angle: b.angle,
@@ -51,7 +54,9 @@ export function snapshot(m: Match, id: number, events: Event[], ack: number) {
     ack,
     time: m.time,
     alive: m.alive,
-    finished: m.finished || !a.hp,
+    finished: m.finished || (!m.dom && !a.hp),
+    dom: m.dom,
+    standings: m.dom && board ? scoreboard(m).map((row) => ({ ...row, id: index(row.id) })) : undefined,
     zone: {
       x: zone.x,
       y: zone.y,
@@ -81,6 +86,11 @@ export function snapshot(m: Match, id: number, events: Event[], ack: number) {
     leader: m.leader ? { name: m.leader.name, kills: m.leader.kills } : null,
     feed: m.feed,
     self: {
+      team: a.team,
+      respawnAt: a.respawnAt,
+      deaths: a.deaths,
+      captures: a.captures,
+      defenses: a.defenses,
       x: a.x,
       y: a.y,
       name: a.name,

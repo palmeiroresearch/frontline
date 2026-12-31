@@ -64,7 +64,7 @@
   </ul>
   <a href="/">Juego completo</a>
   <a href="/ligero">Edición ligera</a>
-  <button id="check">Probar descarga (3 MB)</button>
+  <button id="check">Probar descarga · __DOWNLOAD_MB__ MB</button>
   <p>
     Si solo funciona una dirección, usa su enlace. Si fallan todas, anota la hora y el error del
     navegador. Una prueba fallida no identifica por sí sola la causa.
@@ -106,7 +106,8 @@
         start = Date.now(),
         r = new XMLHttpRequest()
       btn.disabled = true
-      r.open('GET', '/?prueba=' + start)
+      r.open('GET', '/frontline.bin?prueba=' + start)
+      r.responseType = 'arraybuffer'
       r.timeout = 100000
       r.onprogress = function (e) {
         el.textContent = 'Recibidos · ' + Math.round(e.loaded / 1024) + ' KB'
@@ -114,8 +115,10 @@
       r.onloadend = function () {
         var ok =
           r.status === 200 &&
-          r.responseText.indexOf('name="frontline-build"') >= 0 &&
-          r.responseText.indexOf('</html>') >= 0
+          r.response &&
+          r.response.byteLength === Number('__DOWNLOAD_BYTES__') &&
+          new Uint8Array(r.response)[0] === 31 &&
+          new Uint8Array(r.response)[1] === 139
         el.textContent =
           'Juego · ' +
           (ok ? 'completo' : r.status ? 'HTTP ' + r.status + ' o archivo incompleto' : 'fallo de red') +

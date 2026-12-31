@@ -1,0 +1,44 @@
+<style>
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 76% 32%,#293c3c,transparent 58%),#0c161c;color:#fff3db;z-index:9999;overflow:auto;font:600 14px system-ui;isolation:isolate}
+#loading:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#ccd6b70b 1px,transparent 1px),linear-gradient(90deg,#ccd6b70b 1px,transparent 1px);background-size:46px 46px;mask-image:linear-gradient(110deg,transparent,black)}
+#loading .scope{position:absolute;right:0;top:50%;width:min(87vh,80vw);transform:translate(9%,-50%);z-index:-1;opacity:.45}
+#loading section{width:min(560px,84vw);padding:24px 0}
+#loading header{position:static;display:flex;align-items:center;gap:12px;letter-spacing:.19em;text-transform:uppercase;color:#ff8a44;font-size:12px}
+#loading h1{font:1000 clamp(39px,10vw,92px)/1.15 Impact,"Arial Black",system-ui;letter-spacing:-.065em;color:#f6f1df;margin:5px 0 22px}
+#loading .progress,#loading .numbers{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+#loading .progress{letter-spacing:.09em;text-transform:uppercase}
+#loading strong{font:900 clamp(29px,6vw,48px)/1 system-ui;letter-spacing:-.045em}
+#loading .meter{height:10px;background:#455257;margin:12px 0 16px;overflow:hidden}
+#loading .meter i{display:block;background:linear-gradient(90deg,#f45618,#ff993f);height:100%;transform-origin:left;transform:scaleX(0)}
+#loading .numbers{font:14px ui-monospace,monospace;color:#c9d8d3;flex-wrap:wrap}
+#loading b{font-weight:bold;color:white}
+#loading .rotate{animation:sweep 7s linear infinite;transform-origin:center}
+#loading button,#loading a{color:#132027;border:0;display:inline-block;background:#ff803c;font:700 16px system-ui;text-decoration:none;cursor:pointer;padding:10px 16px;margin:18px 6px 0 0}
+#loading a{background:#e2e5dd}
+#loading [hidden]{display:none}
+@keyframes sweep{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#loading .rotate{animation:none}}
+@media(max-width:540px){#loading .numbers{font-size:12px}#loading h1{font-size:15vw}#loading .progress{font-size:12px}}
+</style>
+</head>
+<body style="margin:0;background:#0c161c">
+<div id="loading" role="status">
+<svg viewBox="0 0 500 500" class="scope" fill="none" stroke="#60a895" aria-hidden="true">
+ <defs><linearGradient id="sweep"><stop stop-color="#62bca3" stop-opacity="0"/><stop offset="1" stop-color="#62bca3" stop-opacity=".35"/></linearGradient></defs>
+ <g stroke-opacity=".55"><circle cx="250" cy="250" r="223" stroke-dasharray="2 6"/><circle cx="250" cy="250" r="211"/><circle cx="250" cy="250" r="145"/><circle cx="250" cy="250" r="72"/><path d="M250 8v484M8 250h484"/></g>
+ <g class="rotate"><path d="M250 250L101 101A211 211 0 0 1 250 39Z" fill="url(#sweep)" stroke="none"/><path d="M250 250V39"/></g>
+ <path d="M49 358L436 128" stroke-dasharray="7 9" stroke="#f0d6ac"/>
+ <g fill="#e1e6cb" stroke="none" transform="translate(326 193) rotate(59)"><path d="M0-33L4-24L5-8L32 8L32 14L5 8L3 24L13 32L13 35L0 32L-13 35L-13 32L-3 24L-5 8L-32 14L-32 8L-5-8L-4-24Z"/></g>
+ <g stroke="#ff8140" stroke-width="2"><circle cx="365" cy="350" r="7"/><circle cx="201" cy="120" r="5"/><circle cx="110" cy="212" r="4"/></g>
+</svg>
+<section>
+<header><svg width="36" viewBox="0 0 60 42" fill="#ff7026" aria-hidden="true"><path d="M0 39 15 3h12L12 39zm17 0L32 3h12L29 39zm17 0L49 3h11L45 39z"/></svg><span id="edition">Isla Bruma</span></header>
+<h1>FRONTLINE</h1>
+<div class="progress"><span id="phase">Cargando juego</span><strong id="percent">0%</strong></div>
+<div class="meter" role="progressbar" aria-label="Descarga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+<div class="numbers"><span><b id="amount">0,00 MB</b> descargados</span><span><b id="left"></b> restantes</span></div>
+<div id="networkError" hidden><button id="retry">Reintentar</button><a href="/ligero" id="smaller">Edición ligera</a></div>
+<noscript>Activa JavaScript para iniciar el juego.</noscript>
+</section></div>
+<script>window.frontlinePackage=__PAYLOAD__</script>
+<script>__LOADER__</script></body></html>

@@ -60,12 +60,29 @@ export function online(start: (client: Connection, match: Match) => void, leave:
           nick,
           input('password').value,
           {
-            stats(s) {
-              const values = [s.games, s.wins, s.kills, s.best, s.damage, s.time]
+            stats(s, d) {
+              const values = [
+                s.games,
+                s.wins,
+                s.kills,
+                s.best,
+                s.damage,
+                s.time,
+                d.games,
+                d.wins,
+                d.kills,
+                d.best,
+                d.damage,
+                d.time,
+              ]
               if (values.some((n) => !Number.isFinite(n))) return form('Resultados no válidos.', true)
               show(
                 'Estadísticas del servidor',
-                statCards(s) + '<p id="statsOrigin"></p>',
+                '<h3>Battle Royale</h3>' +
+                  statCards(s) +
+                  '<h3>Dominación</h3>' +
+                  statCards(d) +
+                  '<p id="statsOrigin"></p>',
                 close,
                 false,
                 'Multijugador · Historial independiente',
@@ -80,13 +97,17 @@ export function online(start: (client: Connection, match: Match) => void, leave:
                   '<div class="banner"><b id="roomTitle"></b><p id="rules"></p></div><h3 id="ready" role="status"></h3><p id="roster"></p><button id="cancelJoin" class="secondary">Salir de la sala</button>',
                   cancel,
                   false,
-                  'Multijugador · Isla Bruma',
+                  r.mode === 'domination' ? 'Dominación · Dársena 09' : 'Battle Royale · Isla Bruma',
                 )
                 el('cancelJoin').onclick = cancel
               }
               el('roomTitle').textContent = r.name + ' · ' + r.count + ' / ' + r.capacity
               el('rules').textContent =
-                (r.flight ? 'Avión' : 'En tierra') +
+                (r.mode === 'domination'
+                  ? r.scoreLimit + ' puntos · ' + r.duration + ' s'
+                  : r.flight
+                    ? 'Avión'
+                    : 'En tierra') +
                 ' · ' +
                 (r.fillBots ? 'Bots ' + difficulties[r.skill].toLowerCase() : 'Sin bots') +
                 ' · Mínimo ' +

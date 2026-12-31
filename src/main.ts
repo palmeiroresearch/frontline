@@ -1,3 +1,4 @@
+import { rankings } from './ui/scoreboard'
 import { lightCover } from './ui/light'
 import { online } from './ui/online'
 import type { Connection } from './net/client'
@@ -41,8 +42,32 @@ const controls = new Controls(
   (p) => view.pin(p),
 )
 const neutral = idle()
+const board = el('board'),
+  podium = el('standings')
+let boardUpdate = 0,
+  lastTable = ''
+function toggleBoard(open = false) {
+  board.hidden = !open
+  podium.setAttribute('aria-expanded', String(open))
+  if (open) {
+    boardUpdate = 0
+    board.scrollTop = 0
+  }
+}
+podium.onclick = () => toggleBoard(board.hidden)
+window.addEventListener('keydown', (e) => {
+  if (match?.dom && !match.finished && !panel.open && e.code === 'Tab') {
+    e.preventDefault()
+    if (!e.repeat) toggleBoard(true)
+  }
+})
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Tab') toggleBoard()
+})
+window.addEventListener('blur', () => toggleBoard())
 
 function resume() {
+  toggleBoard()
   close()
   controls.clear()
   if (match?.shopping) {
@@ -67,6 +92,7 @@ function menu(options = false) {
   if (!match || match.finished || panel.open || extraction) return
   controls.clear()
   nextStatus = 0
+  toggleBoard()
   gameMenu(
     resume,
     leave,
@@ -87,6 +113,8 @@ function action(code: string) {
     if (code === 'KeyO') el('settings').click()
     return
   }
+  if (code === 'Tab') return
+  if (code === 'Escape' && !board.hidden) return toggleBoard()
   if (code === 'KeyO') return menu(true)
   if (code === 'Escape') {
     if (map) {
@@ -115,6 +143,8 @@ function enter(session: Match, client?: Connection) {
   connection = client
   nextInput = 0
   match = session
+  podium.hidden = !match.dom
+  el('game').classList.toggle('tactical', !!match.dom)
   view = new Renderer(field, match)
   map = false
   resume()
@@ -190,9 +220,14 @@ function loop(now: number) {
     }
     controls.update(m.player.flight, map, !!m.player.car)
     view.draw(controls.pointer, map, controls.input.ads, controls.touch, dt, Math.round(fps))
+    if (!board.hidden && m.dom && now >= boardUpdate) {
+      const html = rankings(m)
+      if (html !== lastTable) board.innerHTML = lastTable = html
+      boardUpdate = now + 200
+    }
     if (m.finished) {
       recordResult(m)
-      if (!m.training && m.player.hp > 0) beginRescue()
+      if (!m.training && !m.dom && m.player.hp > 0) beginRescue()
       else return finish()
     } else if (m.shopping && !panel.open) {
       controls.clear()
@@ -217,3 +252,4 @@ const openOnline = online((client, m) => enter(m, client), leave)
 if (import.meta.env.MODE === 'lite') lightCover()
 audio.bindMenu()
 const updates = installApp(() => !match)
+window.dispatchEvent(new Event('frontline:ready'))

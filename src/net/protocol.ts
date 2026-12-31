@@ -1,8 +1,8 @@
 import type { items } from '../../server/snapshot'
-import type { Options } from '../game/rules'
+import type { Options, Mode } from '../game/rules'
 import type { snapshot } from '../../server/snapshot'
 
-export const protocol = 1
+export const protocol = 2
 export const commands = [
   'Space',
   'KeyR',
@@ -35,6 +35,9 @@ export interface Totals {
 export interface Room {
   type: 'room'
   name: string
+  mode: Mode
+  scoreLimit: number
+  duration: number
   capacity: number
   minHumans: number
   fillBots: boolean
@@ -48,7 +51,7 @@ export type Packet =
   | { type: 'items'; from: number; items: ReturnType<typeof items>; used: number[] }
   | Room
   | Frame
-  | { type: 'hello'; token: string; stats: Totals; version: number }
+  | { type: 'hello'; token: string; stats: Totals; domination: Totals; version: number }
   | {
       type: 'start'
       options: Options

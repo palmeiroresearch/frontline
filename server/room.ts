@@ -51,6 +51,9 @@ export class Room {
       send(cl.socket, {
         type: 'room',
         count: n,
+        mode: c.mode,
+        scoreLimit: c.scoreLimit,
+        duration: c.duration,
         name: c.name,
         capacity: c.capacity,
         minHumans: c.minHumans,
@@ -67,6 +70,7 @@ export class Room {
       if (found.socket || found.done || now > found.deadline)
         return 'Esa plaza ya se utilizó en esta ronda.'
       found.socket = ws
+      this.match!.actors[this.clients.indexOf(found)].disconnected = false
       found.input = new InputBuffer()
       this.sync(found, this.clients.indexOf(found))
       return
@@ -86,6 +90,7 @@ export class Room {
       this.notify(now)
     } else {
       cl.socket = undefined
+      this.match.actors[this.clients.indexOf(cl)].disconnected = true
       cl.input = new InputBuffer()
       cl.deadline = now + (leave ? 0 : this.config.reconnectSeconds * 1000)
     }
@@ -110,7 +115,15 @@ export class Room {
     this.events = []
     this.tickNumber = 0
     const m = (this.match = new Match(
-      { count: n + plan.bots, flight: c.flight, skill: c.skill, pace: c.pace },
+      {
+        mode: c.mode,
+        duration: c.duration,
+        scoreLimit: c.scoreLimit,
+        count: n + plan.bots,
+        flight: c.flight,
+        skill: c.skill,
+        pace: c.pace,
+      },
       randomInt(1, 4294967296),
       n,
       true,
@@ -144,7 +157,11 @@ export class Room {
     const inputs = this.clients.map((c, id) => {
       const a = m.actors[id],
         seat = m.seats[id]
-      if (!c.socket && now >= c.deadline && a.hp > 0) {
+      if (!c.socket && now >= c.deadline && !c.done) {
+        if (m.dom) {
+          a.left = true
+          seat.rank = 2
+        }
         a.flight = 'ground'
         hurt(m, a, 1000, undefined, false)
       }
@@ -162,12 +179,15 @@ export class Room {
     this.loot(m)
     this.clients.forEach((cl, id) => {
       if (cl.done) return
-      if (!m.actors[id].hp || m.finished) {
+      if (m.finished || (m.dom ? m.actors[id].left : !m.actors[id].hp)) {
         cl.done = true
         this.ledger.record(this.round, cl.key, m, id)
       }
       if (cl.socket && (cl.done || cl.socket.bufferedAmount < 131072)) {
-        send(cl.socket, snapshot(m, id, this.events, cl.input.seq))
+        send(
+          cl.socket,
+          snapshot(m, id, this.events, cl.input.seq, cl.done || this.tickNumber % 30 === 0),
+        )
         if (cl.done) cl.socket.close(1000)
       }
     })

@@ -1,6 +1,6 @@
-# Frontline 7.4 · Servidor dedicado
+# Frontline 7.5 · Servidor dedicado
 
-La primera versión del servidor aloja una sala privada por proceso y una ronda a la vez. Incluye la página del juego. Sirve para partidas informales entre amigos. Los servidores privados no conceden clasificación competitiva.
+El servidor aloja una sala privada por proceso y una ronda a la vez. Incluye la página del juego. Sirve para partidas informales entre amigos. Los servidores privados no conceden clasificación competitiva.
 
 ## Arranque desde el paquete
 
@@ -15,11 +15,20 @@ El archivo inicial escucha solo en el equipo anfitrión. En una red de confianza
 
 | Archivo | Personas para empezar | Participantes |
 | --- | ---: | --- |
-| `config.json` | 1 | Hasta 40, con bots |
+| `config.json` | 1 | Battle Royale, hasta 40, con bots |
+| `dominacion.json` | 1 | Dominación, 6 contra 6, con bots |
 | `tres-con-bots.json` | 3 | Hasta 40, con bots |
 | `cuarenta-sin-bots.json` | 40 | 40 personas |
 
-Ejecuta por ejemplo `node frontline.cjs tres-con-bots.json`. El anfitrión cuenta si se conecta a jugar. Para esperar a tres amigos además de ti, fija `minHumans` en 4. Durante la cuenta atrás se pueden unir más personas. Si se pierde el mínimo, se anula la cuenta y se reinicia al recuperarlo. Durante una ronda solo se aceptan reconexiones a plazas reservadas. Al terminar queda disponible otra vez la sala. El servidor finaliza la ronda cuando queda un superviviente o han caído todas las personas.
+Ejecuta por ejemplo `node frontline.cjs tres-con-bots.json`. El anfitrión cuenta si se conecta a jugar. Para esperar a tres amigos además de ti, fija `minHumans` en 4. Durante la cuenta atrás se pueden unir más personas. Si se pierde el mínimo, se anula la cuenta y se reinicia al recuperarlo. Durante una ronda solo se aceptan reconexiones a plazas reservadas. Al terminar queda disponible otra vez la sala. En Battle Royale la ronda termina cuando queda un superviviente o han caído todas las personas.
+
+## Frente táctico · Dominación
+
+Ejecuta `node frontline.cjs dominacion.json` para iniciar Dársena 09. Actualiza los clientes y el servidor juntos al protocolo 2. Las configuraciones anteriores siguen abriendo Battle Royale. Los resultados previos de SQLite se conservan y se identifican como Battle Royale automáticamente.
+
+El servidor alterna entre Marea y Ascua al asignar las plazas. Los bots rellenan al final si están activados. Para equipos del mismo tamaño usa cupo par y relleno, o espera a un número par de jugadores. Cada objetivo sin disputa suma un punto cada 2 s. De forma predeterminada gana quien llega a 150 o lleva ventaja a los 300 s. Se admite el empate. Hay reaparición en 3 s, protección inicial y bloqueo del fuego aliado. En una sala sin bots, abandonar todo un equipo concede la victoria al otro.
+
+Los resultados oficiales de la sala proceden de la simulación del servidor. La tabla de la ronda muestra bajas, muertes, capturas, defensas y puntuación personal. Los totales se consultan por modo y por servidor. El cliente recibe las posiciones aliadas del radar y los contactos enemigos permitidos. El marcador funciona sin exponer las coordenadas de rivales ocultos.
 
 ## Opciones de config.json
 
@@ -27,8 +36,10 @@ Ejecuta por ejemplo `node frontline.cjs tres-con-bots.json`. El anfitrión cuent
 | --- | --- |
 | `name` | Nombre de la sala, hasta 48 caracteres |
 | `host`, `port` | Interfaz de escucha y puerto TCP de 1 a 65535 |
-| `capacity` | Entre 1 y 60 participantes en total |
-| `minHumans` | Entre 1 y la capacidad de la sala |
+| `mode` | `royale` o `domination` |
+| `scoreLimit`, `duration` | En Dominación, de 10 a 500 puntos y de 30 a 900 segundos. No se aplican el avión ni el cierre de zona |
+| `capacity` | De 1 a 60 en Battle Royale. De 2 a 24 en Dominación |
+| `minHumans` | Entre 1 y la capacidad de la sala. En Dominación sin bots se requieren al menos 2 personas |
 | `fillBots` | Con `true` completa el cupo al arrancar. Con `false` juegan solo los presentes |
 | `countdown` | Segundos desde alcanzar el mínimo hasta empezar, de 0 a 300 |
 | `skill` | Dificultad de los bots de 0 a 3, desde recluta hasta élite |
@@ -66,7 +77,7 @@ El navegador exige WSS cuando el juego se sirve con HTTPS. HTTP deja las credenc
 
 El servidor emite una credencial aleatoria por perfil y guarda su huella en SQLite. El nombre es una etiqueta de sala. Para recuperar la plaza, entra desde la misma dirección del juego y el mismo navegador antes de que expire la reserva. Al borrar los datos del sitio o cambiar el dominio del cliente puedes perder el acceso al perfil. No compartas la credencial.
 
-En **Estadísticas → Consultar un servidor** se piden los datos de ese perfil al servidor elegido. La base de datos conserva resultados por ronda, cantidad de humanos y bots, posición, bajas, daño y duración. Una ronda da como máximo un resultado por perfil. El abandono cuenta como eliminación. Las partidas con un único participante son entrenamiento. Las partidas locales se guardan en el navegador y quedan fuera del historial del servidor.
+En **Estadísticas → Consultar un servidor** se piden los datos de ese perfil al servidor elegido. La base de datos conserva resultados por ronda, cantidad de humanos y bots, posición, bajas, daño y duración. Una ronda da como máximo un resultado por perfil. El abandono cuenta como derrota en Dominación y como eliminación en Battle Royale. Las partidas con un único participante son entrenamiento. Las partidas locales se guardan en el navegador y quedan fuera del historial del servidor.
 
 El cliente envía movimiento, puntería, acciones y solicitudes de compra. El servidor controla la simulación, las colisiones, visibilidad, inventario, economía, cadencia y resultados. Limita el tamaño y la frecuencia de mensajes, valida el orden y descarta entradas caducadas. Las instantáneas filtran enemigos ocultos y separan los contactos del radar. Esto no detecta todas las formas de automatización de puntería ni impide que un administrador altere su propia base. Antes de introducir emparejamiento por habilidad harán falta cuentas verificadas, servidores de confianza y criterios de elegibilidad separados de estas salas privadas.
 
@@ -74,4 +85,4 @@ El cliente envía movimiento, puntería, acciones y solicitudes de compra. El se
 
 Con Node.js 24 ejecuta `npm ci`, `npm run build` y `npm run server`. El código de desarrollo lee `server/config.json`. Para usar un archivo propio ejecuta `npx tsx server/index.ts server/local.json`. Genera la carpeta de distribución con `npm run server:build`. Distribuye solo los archivos de programa, ejemplo, licencias y cliente. Guarda las bases de datos y claves fuera del paquete.
 
-Ejecuta `npm test` para las pruebas del motor, protocolo y salas. Después de compilar, `npm run test:online` abre dos clientes Chromium, comprueba disparos independientes, salida, victoria y separación del historial. Las conexiones de prueba locales no miden la latencia de Internet.
+Ejecuta `npm test` para las pruebas del motor, protocolo y salas. Después de compilar, `npm run test:online` abre dos clientes Chromium, comprueba disparos independientes, salida, victoria y separación del historial. La prueba `npm run test:teams` comprueba el resultado compartido y la clasificación de Dominación con dos clientes y diez bots. Las conexiones de prueba locales no miden la latencia de Internet.

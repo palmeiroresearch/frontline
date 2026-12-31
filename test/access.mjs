@@ -16,9 +16,20 @@ try {
   const conditions = { offline: false, latency: 180, downloadThroughput: 64000, uploadThroughput: 32000 }
   await cdp.send('Network.emulateNetworkConditions', conditions)
   await page.goto(origin + '/ligero')
-  await page.waitForFunction(() => document.getElementById('offline').textContent === 'Edición ligera')
+  await page.waitForFunction(() => {
+    const n = Number(document.querySelector('.meter')?.getAttribute('aria-valuenow'))
+    return n > 20 && n < 100
+  })
+  const bytes = await page.evaluate(() =>
+    ['amount', 'left'].map((id) =>
+      parseFloat(document.getElementById(id).textContent.replace(',', '.')),
+    ),
+  )
+  assert.ok(bytes.every((n) => n > 0))
+  if (process.env.CAPTURE_DIR) await page.screenshot({ path: process.env.CAPTURE_DIR + '/carga.png' })
+  await page.waitForFunction(() => document.getElementById('offline')?.textContent === 'Edición ligera')
   const metrics = await page.evaluate(() => {
-    const n = performance.getEntriesByType('navigation')[0]
+    const n = performance.getEntriesByType('resource').find((n) => n.name.includes('/ligero.bin'))
     return { bytes: n.encodedBodySize, ms: Math.round(n.responseEnd) }
   })
   assert.ok(metrics.bytes > 0 && metrics.bytes < 500000)
@@ -39,7 +50,7 @@ try {
   await page.waitForFunction(
     () =>
       navigator.serviceWorker.controller &&
-      document.getElementById('offline').textContent === 'Listo sin red',
+      document.getElementById('offline')?.textContent === 'Listo sin red',
   )
   await page.goto(origin + '/prueba')
   await page.waitForFunction(() =>
@@ -47,10 +58,12 @@ try {
       document.getElementById(id).innerText.includes('OK'),
     ),
   )
-  const networkResponse = page.waitForResponse((r) => r.url().includes('/?prueba='))
+  const networkResponse = page.waitForResponse((r) => r.url().includes('/frontline.bin?prueba='))
   await page.tap('#check')
   assert.equal((await networkResponse).fromServiceWorker(), false)
-  await page.waitForFunction(() => document.getElementById('full').innerText.includes('completo'))
+  await page.waitForFunction(() =>
+    document.getElementById('full').innerText.includes('Juego · completo'),
+  )
   console.log(await page.innerText('ul'))
   assert.deepEqual(errors, [])
 } finally {

@@ -10,6 +10,8 @@ import {
   X,
   Menu,
 } from 'lucide'
+import { rankings } from './scoreboard'
+import { modes } from '../game/rules'
 import { random } from '../core/math'
 import { defaults, difficulties, guns, type Options } from '../game/rules'
 import { surface, timer } from '../view/draw'
@@ -22,6 +24,8 @@ export const el = (id: string) => document.getElementById(id)!
 export const panel = el('panel') as HTMLDialogElement
 const base = {
   ...defaults,
+  teamSize: 6,
+  scoreLimit: 150,
   volume: 60,
   combat: 85,
   steps: 55,
@@ -51,7 +55,8 @@ function save(key: string, value: object) {
   }
 }
 export const prefs = load('options', base)
-const stats = load('stats', clean)
+const royaleStats = load('stats', clean),
+  dominationStats = load('stats.domination', clean)
 
 const button = (id: string, txt: string, css = 'secondary') =>
   '<button class="' + css + '" id="' + id + '">' + txt + '</button>'
@@ -99,8 +104,14 @@ function icon(id: string, node: Parameters<typeof createElement>[0], label?: str
   }
 }
 export function refresh() {
-  el('details').textContent =
-    prefs.count === 1
+  const dom = prefs.mode === 'domination'
+  el('royale').setAttribute('aria-pressed', String(!dom))
+  el('tactical').setAttribute('aria-pressed', String(dom))
+  el('menu').classList.toggle('tactical', dom)
+  el('location').textContent = dom ? 'Dominación' : modes.royale.map
+  el('details').textContent = dom
+    ? modes.domination.map + '  ·  ' + prefs.teamSize + ' vs ' + prefs.teamSize
+    : prefs.count === 1
       ? 'Entrenamiento libre'
       : 'Individual  ·  ' + (prefs.count - 1) + (prefs.count === 2 ? ' bot' : ' bots')
   icon('sound', prefs.sound ? Volume2 : VolumeX, prefs.sound ? 'Silenciar' : 'Activar sonido')
@@ -187,6 +198,32 @@ export function show(
   panel.scrollTop = 0
 }
 function configure() {
+  if (prefs.mode === 'domination') {
+    const sizes = [3, 4, 6, 8, 10, 12]
+    show(
+      'Dominación',
+      '<div class="banner dock"><b>Dársena 09</b><p>Frente táctico · 5 minutos</p></div>' +
+        select(
+          'teamSize',
+          'Equipos',
+          sizes,
+          sizes.map((n) => n + ' vs ' + n),
+          prefs.teamSize,
+        ) +
+        select('goal', 'Meta de puntos', [75, 150, 200], ['75', '150', '200'], prefs.scoreLimit) +
+        select('skill', 'Nivel de los bots', [0, 1, 2, 3], difficulties, prefs.skill) +
+        '<p>Entra en los círculos A, B y C para capturarlos. Cada punto controlado suma 1 cada 2 s. Si hay rivales dentro, la disputa detiene la puntuación.</p><p>Reapareces en 3 s. Atacar o entrar en un objetivo cancela la protección. Mantén Tab o toca el podio para ver la clasificación.</p>' +
+        button('accept', 'Confirmar', 'cta'),
+    )
+    el('accept').onclick = () => {
+      prefs.teamSize = +input('teamSize').value
+      prefs.scoreLimit = +input('goal').value
+      prefs.skill = +input('skill').value
+      refresh()
+      close()
+    }
+    return
+  }
   const options = [1, 2, 10, 20, 40, 60]
   show(
     'Configurar partida',
@@ -272,8 +309,8 @@ function settings(ret = close) {
   }
   el('ok').onclick = back
   el('reset').onclick = () => {
-    const { count, skill, pace, flight } = prefs
-    Object.assign(prefs, base, { count, skill, pace, flight })
+    const { count, skill, pace, flight, teamSize, mode, scoreLimit } = prefs
+    Object.assign(prefs, base, { count, skill, pace, flight, teamSize, mode, scoreLimit })
     refresh()
     settings(ret)
   }
@@ -296,6 +333,7 @@ const keys = [
   ['5 · 6 · 7', 'Mortero / avión / drones'],
   ['T', 'Girar ataque aéreo'],
   ['M', 'Mapa táctico'],
+  ['Tab', 'Clasificación de Dominación'],
   ['Clic en mapa', 'Marcar destino'],
   ['Esc', 'Cancelar / menú'],
   ['O', 'Ajustes'],
@@ -378,18 +416,46 @@ export function lobby(start: (o: Options) => void, serverStats: () => void) {
     prefs.sound = !prefs.sound
     refresh()
   }
+  el('royale').onclick = () => {
+    prefs.mode = 'royale'
+    refresh()
+  }
+  el('tactical').onclick = () => {
+    prefs.mode = 'domination'
+    refresh()
+  }
   el('configure').onclick = configure
   el('play').onclick = () => el('start').focus()
   el('start').onclick = () =>
-    start({ count: prefs.count, skill: prefs.skill, pace: prefs.pace, flight: prefs.flight })
+    start(
+      prefs.mode === 'domination'
+        ? {
+            mode: 'domination',
+            count: prefs.teamSize * 2,
+            scoreLimit: prefs.scoreLimit,
+            skill: prefs.skill,
+            pace: 1,
+            flight: false,
+          }
+        : {
+            mode: 'royale',
+            count: prefs.count,
+            skill: prefs.skill,
+            pace: prefs.pace,
+            flight: prefs.flight,
+          },
+    )
   el('controls').onclick = () => controls()
   el('settings').onclick = () => settings()
   el('arsenal').onclick = arsenal
   el('stats').onclick = () => {
     show(
       'Estadísticas locales',
-      statCards(stats) +
-        '<p>Solo partidas individuales de este navegador. El entrenamiento y las partidas en servidores quedan fuera.</p>' +
+      '<h3>Battle Royale</h3>' +
+        statCards(royaleStats) +
+        '<h3>Dominación</h3>' +
+        statCards(dominationStats) +
+        '<p>Solo partidas locales de este navegador. El entrenamiento y las partidas en servidores quedan fuera.</p>' +
         button('serverStats', 'Consultar un servidor'),
       close,
       false,
@@ -499,32 +565,46 @@ export function liveStatus(m: Match) {
 export function recordResult(m: Match) {
   const p = m.player
   if (!m.training && !m.online) {
+    const stats = m.dom ? dominationStats : royaleStats
     stats.games++
-    stats.wins += Number(p.hp > 0)
+    stats.wins += Number(m.dom ? m.rank === 1 : p.hp > 0)
     stats.kills += p.kills
     stats.damage += Math.round(p.damage)
     stats.time += m.time
     stats.best = Math.max(stats.best, p.kills)
-    save('stats', stats)
+    save(m.dom ? 'stats.domination' : 'stats', stats)
   }
 }
 export function result(m: Match, replay: () => void, leave: () => void) {
   const p = m.player
   show(
-    m.training ? 'Fin de práctica' : p.hp ? 'La isla es tuya' : 'Eliminado',
-    cards([
-      [m.training ? '—' : '#' + Number(m.rank) + ' / ' + Number(m.options.count), 'Posición'],
-      [Number(p.kills), 'Bajas'],
-      [Math.round(p.damage), 'Daño'],
-      [timer(Number(m.time)), 'Supervivencia'],
-    ]) +
+    m.dom
+      ? m.rank === 1
+        ? 'Victoria'
+        : m.rank === 3
+          ? 'Empate'
+          : 'Derrota'
+      : m.training
+        ? 'Fin de práctica'
+        : p.hp
+          ? 'La isla es tuya'
+          : 'Eliminado',
+    (m.dom
+      ? rankings(m)
+      : cards([
+          [m.training ? '—' : '#' + Number(m.rank) + ' / ' + Number(m.options.count), 'Posición'],
+          [Number(p.kills), 'Bajas'],
+          [Math.round(p.damage), 'Daño'],
+          [timer(Number(m.time)), 'Supervivencia'],
+        ])) +
       '<div class="stack">' +
       button('again', m.online ? 'Volver al servidor' : 'Volver a jugar', 'cta') +
       button('leave', 'Menú principal') +
       '</div>',
     leave,
-    false,
-    (m.online ? 'Servidor · ' : '') + (p.hp ? 'Extracción completa · Isla Bruma' : 'Isla Bruma'),
+    !!m.dom,
+    (m.online ? 'Servidor · ' : '') +
+      (m.dom ? 'Frente táctico' : p.hp ? 'Extracción completa · Isla Bruma' : 'Isla Bruma'),
     false,
   )
   el('again').onclick = replay

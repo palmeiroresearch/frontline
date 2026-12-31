@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Frontline · Isla Bruma",
+  "name": "Frontline",
   "short_name": "Frontline",
-  "description": "Battle royale en Isla Bruma. Entrena o compite contra bots, incluso sin conexión.",
+  "description": "Battle Royale en Isla Bruma y Dominación en Dársena 09. Juega con bots sin conexión o entra en una sala privada.",
   "lang": "es",
   "display": "standalone",
   "start_url": "/",

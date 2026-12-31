@@ -5,6 +5,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const notices = [
   'lucide',
+  'fflate',
   '@fontsource/anton',
   '@fontsource/barlow',
   '@fontsource/barlow-condensed',
@@ -13,6 +14,7 @@ const notices = [
   .map((name) => name + '\n' + readFileSync('node_modules/' + name + '/LICENSE', 'utf8'))
   .join('\n')
 export default defineConfig(({ mode }) => ({
+  optimizeDeps: { entries: ['index.html'] },
   build: { outDir: mode === 'lite' ? 'dist-light' : 'dist' },
   plugins: [
     viteSingleFile(),
@@ -30,6 +32,8 @@ export default defineConfig(({ mode }) => ({
         const dir = mode === 'lite' ? 'dist-light/' : 'dist/'
         const sw = readFileSync('src/sw.js', 'utf8')
         const hash = createHash('sha256').update(sw)
+        for (const src of ['src/loading.html', 'src/loading.js', 'scripts/package.mjs'])
+          hash.update(readFileSync(src))
         for (const filename of readdirSync(dir).sort()) hash.update(readFileSync(dir + filename))
         const id = hash.digest('hex').slice(0, 16)
         const html = readFileSync(dir + 'index.html', 'utf8')

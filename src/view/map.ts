@@ -1,3 +1,4 @@
+import { dockMap } from './dock'
 import { gear } from '../game/rules'
 import { halfRun, run } from '../game/airstrike'
 import { angle, dist, TAU, type Point } from '../core/math'
@@ -24,6 +25,7 @@ export function bounds(w: number, h: number) {
   return { x: (w - side) / 2, y: (h - side) / 2 - 12, w: side, h: side }
 }
 export function drawMap(g: Ctx, m: Match, im: HTMLCanvasElement, w: number, h: number, mini = false) {
+  if (m.dom) return dockMap(g, m, im, w, h, mini)
   const p = m.player,
     f = p.flight !== 'ground',
     s = mini ? Math.min(172, w * 0.213, h * 0.246) : bounds(w, h).w

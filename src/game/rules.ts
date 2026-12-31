@@ -19,7 +19,20 @@ export function planLobby(rules: LobbyRules, humans: number) {
   const waiting = Math.max(0, minHumans - humans)
   return { ready: waiting === 0, waiting, bots: waiting === 0 && fillBots ? capacity - humans : 0 }
 }
-export type Options = { count: number; skill: number; pace: number; flight: boolean }
+export const modes = {
+  royale: { family: 'Battle Royale', map: 'Isla Bruma' },
+  domination: { family: 'Frente táctico', map: 'Dársena 09' },
+}
+export type Mode = keyof typeof modes
+export type Options = {
+  mode?: Mode
+  scoreLimit?: number
+  duration?: number
+  count: number
+  skill: number
+  pace: number
+  flight: boolean
+}
 export const defaults: Options = { count: 40, skill: 1, pace: 1, flight: true }
 export const difficulties = ['Recluta', 'Normal', 'Veterano', 'Élite']
 export const guns = [

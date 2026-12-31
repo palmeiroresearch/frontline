@@ -1,3 +1,4 @@
+import { scoreBar, captureHint } from './dock'
 import { swarm } from '../game/swarm'
 import { run } from '../game/airstrike'
 import { angle, dist, offset, xy, type Point } from '../core/math'
@@ -46,37 +47,48 @@ export function hud(
     small = h < 520 || w < 790
   const s = Math.min(172, w * 0.213, h * 0.246)
   drawMap(g, m, im, w, h, true)
-  label(g, (touch ? '' : 'M   /   ') + district(a).toUpperCase(), w - 17 - s / 2, s + 27, 13)
-  rect(g, ink, 16, 16, small ? 154 : 210, 46)
-  rect(g, orange, 16, 16, 4, 46)
-  label(g, m.training ? 'LIBRE' : String(m.alive), 33, 38, 24, '#fff5dc', 'left', stamp)
-  if (!m.training) label(g, 'VIVOS', 68, 40, 15, '#ced6cb', 'left')
-  label(g, a.kills + (a.kills === 1 ? '  BAJA' : '  BAJAS'), small ? 160 : 208, 39, 16, orange, 'right')
-  if (!m.training) {
-    rect(g, ink, 16, 64, small ? 154 : 210, 27)
+  if (m.dom) scoreBar(g, m, w)
+  else {
+    label(g, (touch ? '' : 'M   /   ') + district(a).toUpperCase(), w - 17 - s / 2, s + 27, 13)
+    rect(g, ink, 16, 16, small ? 154 : 210, 46)
+    rect(g, orange, 16, 16, 4, 46)
+    label(g, m.training ? 'LIBRE' : String(m.alive), 33, 38, 24, '#fff5dc', 'left', stamp)
+    if (!m.training) label(g, 'VIVOS', 68, 40, 15, '#ced6cb', 'left')
     label(
       g,
-      (z.closing ? 'CIERRE ' : 'ZONA 0' + (z.stage + 1) + '  ') + timer(z.left),
-      31,
-      78,
-      13,
-      '#b3e3ff',
-      'left',
-      mono,
+      a.kills + (a.kills === 1 ? '  BAJA' : '  BAJAS'),
+      small ? 160 : 208,
+      39,
+      16,
+      orange,
+      'right',
     )
+    if (!m.training) {
+      rect(g, ink, 16, 64, small ? 154 : 210, 27)
+      label(
+        g,
+        (z.closing ? 'CIERRE ' : 'ZONA 0' + (z.stage + 1) + '  ') + timer(z.left),
+        31,
+        78,
+        13,
+        '#b3e3ff',
+        'left',
+        mono,
+      )
+    }
+    if (m.leader && !small)
+      label(
+        g,
+        'LÍDER   ' + m.leader.name.toUpperCase() + '  /  ' + m.leader.kills,
+        19,
+        110,
+        14,
+        '#ffdd99',
+        'left',
+        '700 "Barlow Condensed"',
+        3,
+      )
   }
-  if (m.leader && !small)
-    label(
-      g,
-      'LÍDER   ' + m.leader.name.toUpperCase() + '  /  ' + m.leader.kills,
-      19,
-      110,
-      14,
-      '#ffdd99',
-      'left',
-      '700 "Barlow Condensed"',
-      3,
-    )
   if (m.mission)
     label(
       g,
@@ -105,7 +117,7 @@ export function hud(
       '700 "Barlow Condensed"',
       3,
     )
-  if (!small) {
+  if (!small && !m.dom) {
     const bearing = ((a.angle * 180) / Math.PI + 450) % 360
     rect(g, ink, mid - 142, 16, 284, 40)
     for (let j = -3; j <= 3; j++) {
@@ -126,7 +138,7 @@ export function hud(
   rect(g, ink, 16, touch ? y : y - 75, bar + 24, 84)
   const top = touch ? y + 16 : y - 59
   label(g, '+  ' + Math.ceil(a.hp), 28, top, 20, a.hp < 35 ? '#ff6f50' : '#fff8eb', 'left')
-  label(g, '$' + a.cash, bar + 28, top, 16, '#a6f1b5', 'right')
+  label(g, m.dom ? a.kills + ' BAJAS' : '$' + a.cash, bar + 28, top, 16, '#a6f1b5', 'right')
   rect(g, '#4c5351', 28, top + 16, bar, 9)
   rect(g, '#e0efd2', 28, top + 16, (bar * a.hp) / 100, 9)
   rect(g, '#4c5351', 28, top + 29, bar, 6)
@@ -215,7 +227,7 @@ export function hud(
   }
   const incoming = m.strikes.find((s) => s.kind === 5)
   if (incoming) {
-    const top = small ? 64 : 76
+    const top = m.dom ? 99 : small ? 64 : 76
     const remaining = Math.max(0, -incoming.age)
     const title = remaining
       ? 'ATAQUE AÉREO   /   ' + remaining.toFixed(1) + ' s'
@@ -227,7 +239,7 @@ export function hud(
   }
   const fleet = m.strikes.find((s) => s.kind === 6)
   if (fleet && !incoming) {
-    const y = small && w < 600 ? h * 0.29 : 76
+    const y = small && w < 600 ? h * 0.29 : m.dom ? 99 : 76
     rect(g, ink, mid - 118, y - 14, 236, 29)
     const n = swarm.count - fleet.count + fleet.flight!.dives.length
     label(
@@ -239,9 +251,9 @@ export function hud(
       '#82f2d9',
     )
   }
-  if (a.safeUntil > m.time && !m.training) {
+  if (a.hp && a.safeUntil > m.time && !m.training) {
     const x = small ? 16 : 26,
-      y = small ? 96 : 99
+      y = m.dom && touch ? 182 : small ? 96 : 99
     rect(g, ink, x, y, 162, 23)
     label(
       g,
@@ -253,23 +265,25 @@ export function hud(
     )
   }
   const o = nearby(m)
-  const hint = a.heal
-    ? 'CURANDO…'
-    : m.selected >= 0
-      ? 'CLIC  /  ' + gear[m.selected].name.toUpperCase() + (m.selected === 5 ? '   [T] GIRAR' : '')
-      : o
-        ? '[E]  ' + o.label.toUpperCase()
-        : !a.car && m.vehicle(a)
-          ? '[V]  SUBIR'
-          : m.until > m.time
-            ? m.message
-            : ''
+  const hint =
+    (m.dom ? captureHint(m) : '') ||
+    (a.heal
+      ? 'CURANDO…'
+      : m.selected >= 0
+        ? 'CLIC  /  ' + gear[m.selected].name.toUpperCase() + (m.selected === 5 ? '   [T] GIRAR' : '')
+        : o
+          ? '[E]  ' + o.label.toUpperCase()
+          : !a.car && m.vehicle(a)
+            ? '[V]  SUBIR'
+            : m.until > m.time
+              ? m.message
+              : '')
   if (hint) {
     const y = small ? h * 0.69 : h * 0.68
     rect(g, ink, mid - 145, y - 16, 290, 32)
     label(g, touch ? hint.replace(/\[[A-Z]\] /g, '').replace('CLIC', 'DESLIZA') : hint, mid, y, 16)
   }
-  if (!m.training && z.outside(a))
+  if (!m.dom && !m.training && z.outside(a))
     label(g, '¡FUERA DE LA ZONA!', mid, 100, 23, '#ff8752', 'center', '700 "Barlow Condensed"', 4)
   if (!touch || m.selected >= 0) {
     const { x, y } = pointer

@@ -6,7 +6,7 @@ import { commands, protocol, type Frame, type Packet, type Room, type Totals } f
 interface Handlers {
   room: (room: Room) => void
   start: (client: Connection, m: Match) => void
-  stats: (stats: Totals) => void
+  stats: (stats: Totals, domination: Totals) => void
   failed: (why: string) => void
 }
 
@@ -75,7 +75,7 @@ export class Connection {
           if (statsOnly) {
             this.ended = true
             ws.close()
-            handlers.stats(msg.stats)
+            handlers.stats(msg.stats, msg.domination)
           }
         } else if (msg.type === 'room') handlers.room(msg)
         else if (msg.type === 'start') {
@@ -151,6 +151,8 @@ export class Connection {
     m.time = f.time
     m.alive = f.alive
     m.finished = f.finished
+    m.dom = f.dom
+    if (f.standings) m.standings = f.standings
     Object.assign(m.zone, f.zone)
     Object.assign(m.seat, f.seat, { mission: f.mission ?? undefined })
     if (!f.seat.shopping) this.closePending = false

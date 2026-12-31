@@ -35,6 +35,7 @@ try {
       if (!r.url().startsWith(base) && !r.url().startsWith('data:')) requests.push(r.url().slice(0, 80))
     })
     await page.goto(base)
+    await page.waitForSelector('#loading', { state: 'detached' })
     await page.evaluate(() => document.fonts.ready)
     return page
   }

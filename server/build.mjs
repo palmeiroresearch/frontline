@@ -16,6 +16,7 @@ await build({
 })
 for (const filename of [
   'index.html',
+  'frontline.bin',
   'sw.js',
   'frontline.webmanifest',
   'icon-192.png',
@@ -32,6 +33,7 @@ try {
   if (e.code !== 'EEXIST') throw e
 }
 for (const [name, values] of [
+  ['dominacion', { mode: 'domination', capacity: 12, flight: false, name: 'Dársena 09' }],
   ['tres-con-bots', { minHumans: 3 }],
   ['cuarenta-sin-bots', { minHumans: 40, fillBots: false }],
 ]) {

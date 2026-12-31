@@ -1,6 +1,6 @@
-# Frontline 7.4 · Isla Bruma
+# Frontline 7.5 · Isla Bruma y Dársena 09
 
-Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca una ruta hasta la próxima zona segura. Gana el último combatiente en pie.
+Juego de acción cenital para navegador. En **Battle Royale** gana el último superviviente de Isla Bruma. En **Frente táctico** tienes Dominación, donde dos equipos luchan por mantener los tres puntos de Dársena 09.
 
 ![Menú de Frontline con el operador de Isla Bruma](docs/menu.jpg)
 
@@ -8,9 +8,25 @@ Battle royale cenital de navegador. Salta sobre la isla, consigue equipo y busca
 
 [Jugar en PalmeiroMed](https://frontline.palmeiromed.com/) · [Edición ligera](https://frontline.palmeiromed.com/ligero) · [Enlace de Pages](https://frontline-bruma.pages.dev/) · [Enlace de Workers](https://frontline.palmeiro-research.workers.dev/) · [Probar conexión](https://frontline.palmeiromed.com/prueba)
 
-**Desplegar** inicia una partida individual. **Servidor** permite conectarse a una sala privada que esté en marcha. La edición ligera conserva la jugabilidad y sustituye la portada por un mapa generado en el navegador. Usa menos datos al omitir la música y varias grabaciones. Para instalar la PWA elige la versión completa. Cada dominio mantiene su propia caché y su propio almacenamiento local.
+Al abrir el juego, la pantalla de carga muestra el porcentaje y los MB recibidos y restantes del paquete de juego. Son bytes reales del paquete comprimido (1 MB equivale a 1 000 000 bytes). La barra puede avanzar de golpe si la copia ya está guardada. Tras 30 segundos sin recibir datos puedes reintentar la descarga.
 
-Para jugar en local, pulsa la tarjeta **Isla Bruma** para elegir entre entrenamiento y partidas de 2, 10, 20, 40 o 60 combatientes en total. También puedes cambiar la dificultad, el ritmo de la zona y el inicio en avión. El modo predeterminado incluye 39 bots.
+**Desplegar** inicia una partida local del modo seleccionado. **Servidor** permite conectarse a una sala privada que esté en marcha. La edición ligera conserva la jugabilidad y sustituye la portada por un mapa generado en el navegador. Usa menos datos al omitir la música y varias grabaciones. Para instalar la PWA elige la versión completa. Cada dominio mantiene su propia caché y su propio almacenamiento local.
+
+### Frente táctico · Dominación
+
+Elige **Frente táctico → Desplegar** para jugar 6 contra 6. La tarjeta **Dominación** permite elegir de 3 a 12 personas o bots por equipo, ajustar la dificultad y fijar una meta de 75, 150 o 200 puntos. El primer equipo que llega a la meta gana. A los cinco minutos decide el marcador, con empate si está igualado.
+
+Entra en A, B o C. Una captura individual tarda 3,5 s y se acelera con hasta dos compañeros. Ante un punto enemigo hay que neutralizarlo primero durante 2 s. Con ambos equipos dentro se congelan la captura y la puntuación. Cada objetivo controlado sin disputa suma 1 punto cada 2 s.
+
+Tras morir vuelves a los 3 s con fusil, pistola, blindaje y equipo. La reaparición evalúa las posiciones de la retaguardia según rivales, líneas de tiro, compañeros y ataques de área. Los 2,25 s de protección terminan al atacar o entrar en un objetivo. El fuego aliado está desactivado. Una muerte reinicia tu racha.
+
+Mantén **Tab** o toca el icono del podio para consultar la clasificación sin detener la acción. Vuelve a aparecer al terminar. Cada captura da 200 puntos personales, una baja da 100 y defender un punto propio con una baja añade 50. Solo el control de objetivos aumenta el marcador de equipo. Los historiales locales y los de cada servidor separan ambos modos.
+
+![Clasificación por equipos de Dominación](docs/dominacion.jpg)
+
+### Battle Royale · Isla Bruma
+
+Pulsa la tarjeta **Isla Bruma** para elegir entre entrenamiento y partidas de 2, 10, 20, 40 o 60 combatientes en total. También puedes cambiar la dificultad, el ritmo de la zona y el inicio en avión. El modo predeterminado incluye 39 bots.
 
 En entrenamiento empiezas con 25 000 créditos y todos los apoyos. Desactiva el avión para aparecer cerca de la estación de Ciudadela. Explora sin límite de tiempo y usa el menú de partida para volver al menú.
 
@@ -65,7 +81,7 @@ npm ci
 npm run dev
 ```
 
-Para generar el **HTML portátil** ejecuta `npm run build`. El archivo `dist/index.html` incluye el juego, las fuentes, las ilustraciones y las licencias de los recursos externos. Puedes copiarlo por separado. Para publicar la PWA sirve todo el directorio `dist/` desde la raíz del dominio. Para probarlo localmente ejecuta `npm run preview`. El `index.html` de la raíz es la entrada de desarrollo y requiere Vite.
+Para generar el **HTML portátil** ejecuta `npm run build`. Los archivos autónomos `portable/index.html` y `portable/ligero.html` incluyen el juego, las fuentes, las ilustraciones y las licencias de los recursos externos. Puedes copiar cada uno por separado. La pantalla de descarga se usa en la web. Para publicar la PWA sirve todo el directorio `dist/` desde la raíz del dominio. Para probarlo localmente ejecuta `npm run preview`. El `index.html` de la raíz es la entrada de desarrollo y requiere Vite.
 
 ### Controles
 
@@ -109,6 +125,9 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 | `src/game/descent.ts`, `src/view/descent.ts` | Trayectorias, paracaídas, aproximación y protección al aterrizar |
 | `src/game/rules.ts` | Cupos, dificultad, armas, equipamiento y precios |
 | `src/game/island.ts`, `zone.ts` | Distritos, colisiones, navegación y zona segura |
+| `src/game/domination.ts`, `src/game/dock.ts` | Captura, puntos, reaparición, reglas de equipo y geometría del puerto |
+| `src/view/dock.ts`, `src/ui/scoreboard.ts` | Muelle, radar, objetivos y clasificación de partida |
+| `src/loading.html`, `src/loading.js`, `scripts/package.mjs` | Pantalla inicial y paquetes web comprimidos |
 | `src/game/bots.ts` | Percepción, reacción, búsqueda de recursos y retirada |
 | `src/game/combat.ts`, `inventory.ts`, `airstrike.ts` | Disparos, daños, contratos, economía y apoyos |
 | `src/game/swarm.ts`, `src/view/swarm.ts` | Selección de blancos, daño, vuelo y dibujo de los drones |
@@ -130,12 +149,14 @@ npm test
 npm run bench
 npm run build
 npm run test:online
+npm run test:teams
+npm run test:domination
 npm run test:controls
 npm run test:browser
 npm run test:pwa
 ```
 
-Las cuatro últimas pruebas usan Playwright. La prueba multijugador abre dos clientes y contrasta la victoria registrada con el historial local. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
+Las seis últimas pruebas usan Playwright. Las de equipos y Dominación cubren una sala con dos clientes y bots, la clasificación en pantalla táctil, la persistencia del modo y el reintento tras una descarga incompleta. La prueba multijugador abre dos clientes y contrasta la victoria registrada con el historial local. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
 
 Después de publicar, ejecuta `npm run test:access` para comprobar el dominio público con Chromium. La prueba simula 512 kbit/s y 180 ms de latencia, entra en la edición ligera y verifica que el diagnóstico de las tres direcciones mide la red incluso con la PWA activa. La simulación no reproduce la ruta de un proveedor concreto.
 

@@ -1,3 +1,5 @@
+import { dockArt, drawDock, dockBounds } from './dock'
+import { dock } from '../game/dock'
 import { aerialActors, descent, smooth } from './descent'
 import { origin } from '../game/island'
 import { drawSwarm } from './swarm'
@@ -44,7 +46,7 @@ export class Renderer {
     private m: Match,
   ) {
     this.g = canvas.getContext('2d', { alpha: false })!
-    this.imgs = terrain(m.map)
+    this.imgs = m.dom ? dockArt(m.map) : terrain(m.map)
   }
   get floor() {
     return this.imgs.floor
@@ -56,9 +58,11 @@ export class Renderer {
     )
   }
   pin(p: Point) {
-    const b = bounds(innerWidth, innerHeight)
+    const b = (this.m.dom ? dockBounds : bounds)(innerWidth, innerHeight)
     if (!inside(p, b)) return
-    const q = xy(((p.x - b.x) * size) / b.w, ((p.y - b.y) * size) / b.h)
+    const q = this.m.dom
+      ? xy(dock.x + ((p.x - b.x) * dock.w) / b.w, dock.y + ((p.y - b.y) * dock.h) / b.h)
+      : xy(((p.x - b.x) * size) / b.w, ((p.y - b.y) * size) / b.h)
     this.m.marker = this.m.marker && dist(q, this.m.marker) < 100 ? undefined : q
   }
   effects() {
@@ -224,7 +228,8 @@ export class Renderer {
       rect(g, '#fffef3', 0, 0, w, h)
       g.globalAlpha = 1
     }
-    if (prefs.fps) label(g, fps + ' FPS', w / 2, 76, 12, 'white', 'center', mono, 3)
+    if (prefs.fps)
+      label(g, fps + ' FPS', m.dom ? 80 : w / 2, m.dom ? 69 : 76, 12, 'white', 'center', mono, 3)
   }
   // La visibilidad para los disparos se resuelve en el núcleo, nunca con estos rayos visuales.
   private shadows(g: Ctx, m: Match) {
@@ -264,8 +269,9 @@ export class Renderer {
       home = airborne ? undefined : m.map.room(a)
     const box = { x: this.cam.x - w / 2, y: this.cam.y - h / 2, w, h }
     const show = (o: Point, r = 50) => inside(o, box, r)
-    g.drawImage(this.imgs.floor, 0, 0, size, size)
-    if (show({ x: 324, y: 2528 }, 410)) {
+    if (m.dom) drawDock(g, m, this.imgs.floor, box)
+    else g.drawImage(this.imgs.floor, 0, 0, size, size)
+    if (!m.dom && show({ x: 324, y: 2528 }, 410)) {
       place(g, xy(324, 2528), t * 0.96)
       const beam = g.createLinearGradient(0, 0, 410, 0)
       beam.addColorStop(0, '#fff6bd99')
@@ -308,7 +314,7 @@ export class Renderer {
     for (const b of m.actors) {
       if (!b.hp || b.car || b.flight !== 'ground' || !show(b)) continue
       if (b !== a && (airborne ? a.altitude > 365 || m.map.room(b) : !visible(m, a, b))) continue
-      operator(g, b, t)
+      operator(g, b, t, !!a.team && b.team === a.team)
     }
     for (const s of m.shots)
       if (show(s)) {
@@ -321,7 +327,7 @@ export class Renderer {
       line(g, '#fc442eaa', 1, a.x, a.y, mix(a.x, end.x, Math.min(d, 1)), mix(a.y, end.y, Math.min(d, 1)))
     }
     const z = m.zone
-    if (!m.training) {
+    if (!m.training && !m.dom) {
       g.fillStyle = '#075de867'
       g.beginPath()
       g.rect(box.x - 50, box.y - 50, w + 100, h + 100)

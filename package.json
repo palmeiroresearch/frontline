@@ -1,12 +1,12 @@
 {
   "name": "frontline",
-  "version": "7.4.0",
-  "description": "Frontline • Battle royale cenital para navegador",
+  "version": "7.5.0",
+  "description": "Frontline • Battle Royale y Dominación para navegador",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && vite build --mode lite",
+    "build": "tsc --noEmit && vite build && vite build --mode lite && node scripts/package.mjs",
     "preview": "vite preview",
     "test": "tsx --test test/*.test.ts",
     "bench": "tsx test/benchmark.ts",
@@ -16,7 +16,9 @@
     "server": "tsx server/index.ts server/config.json",
     "server:build": "node server/build.mjs",
     "test:online": "tsx test/online.mjs",
-    "test:access": "node test/access.mjs"
+    "test:access": "node test/access.mjs",
+    "test:domination": "node test/domination.mjs",
+    "test:teams": "tsx test/teams.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "^6.0.2",
@@ -30,6 +32,7 @@
     "@types/node": "^24.19.5",
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "tsx": "^4.23.18",

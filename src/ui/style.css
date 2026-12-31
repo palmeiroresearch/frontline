@@ -1006,3 +1006,212 @@ kbd {
     line-height: 1.2;
   }
 }
+
+#modes {
+  display: flex;
+  gap: 5%;
+  width: 100%;
+  margin-bottom: 0.55em;
+}
+#modes button {
+  color: #d4dee0;
+  border-bottom: 2px solid #b6c4c840;
+  white-space: nowrap;
+  font-size: clamp(12px, calc(var(--width) * 0.05), 26px);
+  letter-spacing: 0.09em;
+  padding: 7px 0;
+  text-shadow: 0 1px 4px #000;
+}
+#modes button:hover {
+  color: white;
+}
+#modes button[aria-pressed='true'] {
+  color: var(--ember);
+  border-color: var(--ember);
+}
+#menu:not(.tactical) .flag,
+#menu.tactical .chute:not(.flag) {
+  display: none;
+}
+.tactical .thumb,
+.banner.dock {
+  background:
+    linear-gradient(100deg, #0a171f33, #162f3a35),
+    repeating-linear-gradient(0deg, #17262e55 0 2px, transparent 2px 6px),
+    linear-gradient(
+      120deg,
+      #1c6477 0 35%,
+      #19343c 35% 37%,
+      #cb7336 37% 66%,
+      #202935 66% 68%,
+      #355360 68%
+    );
+}
+.tactical .thumb {
+  display: grid;
+  place-items: center;
+}
+.tactical .thumb:after {
+  content: '09';
+  font: 400 calc(var(--width) * 0.115)/1 Anton;
+  color: #fff1ce;
+  transform: skew(-9deg);
+  text-shadow: 2px 3px #15242c;
+}
+#game.tactical #touch :is([data-key='KeyV'], [data-key='KeyE']) {
+  display: none;
+}
+#standings {
+  position: absolute;
+  top: 15px;
+  left: 16px;
+  height: 35px;
+  background: #0b171ede;
+  border: 1px solid #aec5cb50;
+  gap: 7px;
+  padding: 6px 9px;
+  color: #e4efe9;
+  z-index: 4;
+  font: 400 13px var(--mono);
+}
+#standings svg {
+  width: 19px;
+}
+#standings[aria-expanded='true'],
+#standings:hover {
+  border-color: var(--ember);
+  color: var(--ember);
+}
+#board {
+  width: min(94vw, 965px);
+  max-height: 76dvh;
+  overflow: auto;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #081318f5;
+  border: 1px solid #a4bdcc4d;
+  padding: clamp(8px, 1.8vw, 26px);
+  box-shadow: 0 10px 55px #030b11a6;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  z-index: 3;
+}
+.boardTitle,
+.teamBar,
+.boardFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font: 700 clamp(14px, 1.8vw, 19px) var(--cond);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #e2ebec;
+}
+.boardTitle b {
+  color: var(--ember);
+}
+.boardFoot {
+  color: #abbfc2;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0;
+}
+.team1 {
+  --team: #68d8ff;
+}
+.team2 {
+  --team: #ff8264;
+}
+.teamBar {
+  border-top: 3px solid var(--team);
+  background: #20303a;
+  color: var(--team);
+  padding: 4px 10px;
+}
+.team small {
+  font: 600 12px var(--cond);
+  color: #d3dce1;
+  padding-left: 5px;
+}
+.team strong {
+  font: 400 22px Anton;
+}
+.team table {
+  border-collapse: collapse;
+  width: 100%;
+  font: 600 clamp(13px, 1.45vw, 16px) var(--cond);
+  text-align: center;
+  white-space: nowrap;
+}
+.team th {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 12px;
+  color: #a7bbc0;
+}
+.team :is(td, th) {
+  padding: 5px 2px;
+  border-bottom: 1px solid #b8d7df23;
+}
+.team :is(td, th):first-child {
+  text-align: left;
+  padding-left: 6px;
+  max-width: 100px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.team td:last-child {
+  font-weight: 700;
+  color: var(--team);
+}
+.team tr.self {
+  background: #ff772629;
+  color: #ffb678;
+}
+.gone {
+  opacity: 0.5;
+}
+@media (max-width: 710px) {
+  .sides {
+    grid-template-columns: 1fr;
+  }
+  .boardFoot {
+    font-size: 11px;
+  }
+}
+@media (pointer: coarse) {
+  #standings span {
+    display: none;
+  }
+  #game.tactical #pause {
+    inset: 15px auto auto 68px;
+    transform: none;
+  }
+}
+@media (max-width: 540px) {
+  #standings {
+    top: 56px;
+    left: 14px;
+    height: 32px;
+  }
+  #game.tactical #pause {
+    inset: 56px auto auto 64px;
+  }
+}
+@media (max-height: 500px) {
+  .team :is(td, th) {
+    padding-block: 2px;
+  }
+  #board {
+    max-height: 86dvh;
+  }
+}

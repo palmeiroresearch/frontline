@@ -1,3 +1,4 @@
+import { dockLayout } from './dock'
 import {
   angle,
   center,
@@ -143,6 +144,7 @@ export const apron: Box[] = [
 ]
 export type Ground = 'grass' | 'road' | 'wood' | 'water'
 export function groundAt(map: Island, p: Point): Ground {
+  if (map.arena) return 'road'
   if (water(p)) return 'water'
   const room = map.room(p)
   if (room) return room.style === 0 || room.style === 2 ? 'wood' : 'road'
@@ -224,7 +226,11 @@ export class Island {
     if (w > 210) this.add('wall', x + w * 0.38, y, 9, h * 0.35)
     if (h >= 185) this.add('box', x + 25, y + h - 55, 45, 34)
   }
-  constructor() {
+  constructor(readonly arena = false) {
+    if (arena) {
+      dockLayout((...args) => this.add(...args))
+      return
+    }
     const row = (x: number, y: number, n: number, w: number, h: number, style: number, gap = 66) => {
       for (let i = 0; i < n; i++) this.house(x + i * (w + gap), y, w, h, style)
     }

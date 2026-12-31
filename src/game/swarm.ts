@@ -50,6 +50,7 @@ export function diving(p: Point, d: Dive, t: number) {
 function exposed(m: Match, s: Strike, a: Mark) {
   return (
     a !== s.owner &&
+    (!('team' in a) || !a.team || a.team !== s.owner.team) &&
     a.hp > 0 &&
     (!('flight' in a) || (a.flight === 'ground' && a.safeUntil <= m.time)) &&
     dist(a, s) <= gear[6].r &&

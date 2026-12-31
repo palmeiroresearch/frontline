@@ -8,7 +8,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="/frontline.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <title>FRONTLINE — Isla Bruma</title>
+    <title>FRONTLINE — Battle Royale y Frente táctico</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff6823' d='M1 33 12 6h7L8 33zm10 0L22 6h7L18 33zm10 0L32 6h7L28 33z'/%3E%3C/svg%3E"
@@ -46,11 +46,13 @@
         </aside>
       </header>
       <section id="menu">
-        <div class="eyebrow"><i></i> Battle Royale</div>
+        <div id="modes" role="group" aria-label="Modalidad">
+          <button id="royale">Battle Royale</button><button id="tactical">Frente táctico</button>
+        </div>
         <h1>FRONTLINE</h1>
         <button id="configure" title="Configurar partida" aria-label="Configurar partida">
           <span class="thumb"></span>
-          <span class="desc"><b>Isla Bruma</b><small id="details"></small></span>
+          <span class="desc"><b id="location">Isla Bruma</b><small id="details"></small></span>
           <span id="tune"></span>
         </button>
         <button class="cta" id="start">
@@ -65,6 +67,9 @@
             <path stroke="#ff732c" fill="none" stroke-width="1.1" d="M8 14Q9 4 16 1Q23 4 24 14" />
             <rect fill="currentColor" x="12.5" y="24" width="7" height="7" rx="1" />
           </svg>
+          <svg viewBox="0 0 32 32" aria-hidden="true" class="flag chute">
+            <path d="M6 30V3h12l2 3h8v13H17l-2-3H6" fill="none" stroke="currentColor" stroke-width="3" />
+          </svg>
           Desplegar
           <svg viewBox="0 0 34 30" class="arrows" aria-hidden="true">
             <path
@@ -78,7 +83,7 @@
       </section>
       <footer>
         <span><i class="dot"></i> <b id="offline">Modo local</b></span
-        ><span>v7.4.0</span><button id="install" hidden>Instalar</button
+        ><span>v7.5.0</span><button id="install" hidden>Instalar</button
         ><button id="controls">Controles</button>
       </footer>
     </main>
@@ -87,6 +92,18 @@
       <button id="pause" aria-label="Menú de partida" title="Menú (Esc)"></button>
       <button id="skip" hidden>Omitir ›</button>
       <div id="touch"></div>
+      <button
+        hidden
+        id="standings"
+        title="Clasificación (Tab)"
+        aria-label="Clasificación"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 20V10h6v10M9 20V4h6v16M15 20v-7h6v7M1 20h22" /></svg
+        ><span>Tab</span>
+      </button>
+      <div hidden id="board" role="region" aria-label="Clasificación de partida"></div>
     </section>
     <dialog id="panel"></dialog>
     <script type="module" src="/src/main.ts"></script>

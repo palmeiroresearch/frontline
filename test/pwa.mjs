@@ -32,7 +32,8 @@ try {
       ).map((r) => new URL(r.url).pathname),
     ),
   )
-  assert.equal(cache.length, 5)
+  assert.equal(cache.length, 6)
+  assert.ok(cache.includes('/frontline.bin'))
   const cdp = await context.newCDPSession(page)
   await cdp.send('Page.enable')
   const install = await cdp.send('Page.getInstallabilityErrors')
@@ -59,8 +60,18 @@ try {
   await offline.click('#rescue')
   await offline.waitForSelector('#again', { timeout: 17000 })
   await offline.click('#leave')
+  await offline.click('#tactical')
+  await offline.click('#start')
+  await offline.keyboard.down('Tab')
+  await offline.waitForSelector('#board .self')
+  assert.equal(await offline.locator('#board tbody tr').count(), 12)
+  await offline.keyboard.up('Tab')
+  await offline.click('#pause')
+  await offline.click('#exit')
+  await offline.click('#leave')
+  await offline.click('#royale')
   await offline.close()
-  console.log('Arranque sin red, enjambre y extracción completa OK')
+  console.log('Arranque sin red, Dominación, enjambre y extracción completa OK')
   await context.setOffline(false)
   await page.bringToFront()
   await ready()
@@ -82,7 +93,7 @@ try {
     publish(next, third)
     await page.evaluate(() => window.dispatchEvent(new Event('online')))
     await page.waitForFunction(
-      () => document.querySelector('#offline').textContent === 'Actualización lista',
+      () => document.querySelector('#offline')?.textContent === 'Actualización lista',
     )
     assert.ok(await page.isVisible('#game'))
     await page.click('#pause')

@@ -12,6 +12,7 @@ export function createGame(config: Config, root: string, password = '') {
   const room = new Room(config, ledger)
   const allowed = new Map<string, string>([
     ['/', 'text/html; charset=utf-8'],
+    ['/frontline.bin', 'application/octet-stream'],
     ['/sw.js', 'text/javascript'],
     ['/frontline.webmanifest', 'application/manifest+json'],
     ['/icon-192.png', 'image/png'],
@@ -111,7 +112,13 @@ export function createGame(config: Config, root: string, password = '') {
           return reject('Revisa tu nombre de jugador.')
         if (password && v.password !== password) return reject('Clave de sala incorrecta.')
         const { id, token } = ledger.identify(v.token)
-        send(ws, { type: 'hello', token, stats: ledger.read(id), version: protocol })
+        send(ws, {
+          type: 'hello',
+          token,
+          stats: ledger.read(id),
+          domination: ledger.read(id, 'domination'),
+          version: protocol,
+        })
         if (v.statsOnly) {
           ws.close(1000)
           return

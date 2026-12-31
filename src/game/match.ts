@@ -1,3 +1,4 @@
+import { advance, createDomination, deploy, type Domination, type Standing } from './domination'
 import { botJump, descend, drop } from './descent'
 import { angle, clamp, dist, offset, random, TAU, xy, type Point } from '../core/math'
 import { Island, Navigator, channel, origin, water } from './island'
@@ -35,8 +36,10 @@ export class Seat {
 }
 
 export class Match {
-  readonly map = new Island()
-  readonly nav = new Navigator(this.map)
+  readonly map: Island
+  readonly nav: Navigator
+  dom?: Domination
+  standings?: Standing[]
   readonly zone: Zone
   readonly rng
   readonly actors: Actor[] = []
@@ -128,7 +131,7 @@ export class Match {
     this.seat.mission = v
   }
   get training() {
-    return this.options.count === 1
+    return !this.dom && this.options.count === 1
   }
   constructor(
     readonly options: Options,
@@ -138,6 +141,15 @@ export class Match {
   ) {
     if (!Number.isInteger(humans) || humans < 1 || humans > options.count)
       throw RangeError('Participantes no válidos')
+    const tactical = options.mode === 'domination'
+    this.map = new Island(tactical)
+    this.nav = new Navigator(this.map)
+    if (tactical) {
+      if (options.count < 2 || options.count > 24)
+        throw RangeError('Dominación requiere de 2 a 24 combatientes')
+      this.dom = createDomination(options.scoreLimit, options.duration)
+      this.options = { ...options, flight: false }
+    }
     this.seats = Array.from({ length: humans }, () => new Seat())
     this.rng = random(seed)
     this.zone = new Zone(seed + 917, options.pace)
@@ -145,12 +157,12 @@ export class Match {
     this.alive = humans + plan.bots
     const a = this.rng(-1.4, 1.4)
     this.flight = { from: offset(origin, -1660, a), to: offset(origin, 1660, a) }
-    populate(this)
+    if (!this.dom) populate(this)
     for (let i = 0; i < this.alive; i++) {
-      let p = i ? this.spawn() : this.map.free(xy(2110, 2110))
+      let p = this.dom ? xy(0, 0) : i ? this.spawn() : this.map.free(xy(2110, 2110))
       for (
         let k = 0;
-        i && k < 70 && this.actors.some((b) => dist(b.landing, p) < (b.human ? 355 : 128));
+        !this.dom && i && k < 70 && this.actors.some((b) => dist(b.landing, p) < (b.human ? 355 : 128));
         k++
       )
         p = this.spawn()
@@ -164,7 +176,10 @@ export class Match {
       b.think = this.rng(0, 0.34)
       b.skill = options.skill
       b.landing = p
-      if (options.flight) {
+      if (this.dom) {
+        b.team = 1 + (i % 2)
+        deploy(this, b)
+      } else if (options.flight) {
         b.flight = 'plane'
         b.altitude = drop.height
         Object.assign(b, this.flight.from)
@@ -216,7 +231,7 @@ export class Match {
     const ox = a.x,
       oy = a.y,
       v = a.car
-    const wet = !v && water(a)
+    const wet = !this.dom && !v && water(a)
     const n = speed * dt * (wet ? 0.52 : 1)
     const ok = () => !this.map.block(a, v ? 24 : 10) && (!v || (v.boat ? channel(a) : !water(a)))
     if (n) {
@@ -260,7 +275,7 @@ export class Match {
       }
       if (code === 'KeyR') reload(this, a)
       if (code === 'KeyH' && a.med && a.hp < 100 && !a.heal) a.heal = 1.65
-      if (code === 'KeyC' && moving && a.stamina >= 25 && a.slideCd <= 0 && !water(a)) {
+      if (code === 'KeyC' && moving && a.stamina >= 25 && a.slideCd <= 0 && (this.dom || !water(a))) {
         a.slide = 0.36
         a.slideCd = 1.3
         a.slideDir = dir
@@ -317,7 +332,7 @@ export class Match {
     const dt = STEP
     this.time += dt
     this.frame++
-    if (!this.training) this.zone.step(dt)
+    if (!this.training && !this.dom) this.zone.step(dt)
     for (const seat of this.seats) seat.uav = Math.max(0, seat.uav - dt)
     for (const a of this.actors) {
       if (!a.hp) continue
@@ -345,12 +360,16 @@ export class Match {
         if (!this.seats[a.id].shopping) this.forPlayer(a.id, () => this.control(inputs[a.id], dt))
         else a.speed = 0
       } else ai(this, a, dt)
-      if (!a.car && (this.frame + a.id) % 7 === 0) collect(this, a)
-      if (!this.training && this.zone.outside(a))
+      if (!this.dom && !a.car && (this.frame + a.id) % 7 === 0) collect(this, a)
+      if (!this.dom && !this.training && this.zone.outside(a))
         hurt(this, a, dt * (this.zone.r ? 3 + this.zone.stage * 2.5 : 40), undefined, false)
     }
     bullets(this, dt)
     strikes(this, dt)
+    if (this.dom) {
+      advance(this)
+      return
+    }
     for (const [id, seat] of this.seats.entries()) {
       const c = seat.mission
       if (!c) continue

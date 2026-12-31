@@ -95,10 +95,11 @@ function soldier(color: string) {
   line(g, '#232d2d', 2, -7, 0, 5, 0)
   return g.canvas
 }
-const players = [soldier(orange), soldier('#ed4937')]
-export function operator(g: Ctx, a: Actor, time: number) {
+const players = [soldier(orange), soldier('#ed4937'), soldier('#56cfff')]
+export function operator(g: Ctx, a: Actor, time: number, ally = false) {
   const local = a.id === 0
   circle(g, '#0e172555', a.x + 4, a.y + 6, 19)
+  if (a.team && time < a.safeUntil) ring(g, '#b1fff6', a.x, a.y, 25, 2)
   if (local) ring(g, '#ffebc0c9', a.x, a.y, 22, 1.25)
   place(g, a, a.angle)
   if (a.slide) g.scale(1.28, 0.73)
@@ -107,7 +108,7 @@ export function operator(g: Ctx, a: Actor, time: number) {
     rect(g, black, -13 + leg, i * 7 - 4, 16, 8)
     rect(g, '#746448', -11 + leg, i * 7 - 3, 10, 6)
   }
-  g.drawImage(players[local ? 0 : 1], -26, -26, 52, 52)
+  g.drawImage(players[local ? 0 : a.team === 1 ? 2 : 1], -26, -26, 52, 52)
   const len = [25, 38, 32, 45, 36][a.current.id]
   const fired = time - a.shotAt
   g.translate(fired < 0.09 ? -2 : 0, 0)
@@ -122,10 +123,14 @@ export function operator(g: Ctx, a: Actor, time: number) {
   }
   g.restore()
   if (!local) {
-    poly(g, '#ff5c3e', a.x - 5, a.y - 29, a.x + 5, a.y - 29, a.x, a.y - 23)
+    const color = a.team === 1 ? '#59d5ff' : '#ff785e'
+    if (ally) {
+      line(g, black, 6, a.x - 7, a.y - 29, a.x, a.y - 24, a.x + 7, a.y - 29)
+      line(g, color, 3, a.x - 7, a.y - 29, a.x, a.y - 24, a.x + 7, a.y - 29)
+    } else poly(g, color, a.x - 5, a.y - 29, a.x + 5, a.y - 29, a.x, a.y - 23)
     if (time - a.hitAt < 2) {
       rect(g, black, a.x - 15, a.y - 36, 30, 4)
-      rect(g, '#ff6140', a.x - 15, a.y - 36, 0.3 * a.hp, 3)
+      rect(g, color, a.x - 15, a.y - 36, 0.3 * a.hp, 3)
     }
   }
 }

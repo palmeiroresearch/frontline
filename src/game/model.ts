@@ -61,6 +61,14 @@ export type Event = Point & {
 }
 export class Actor {
   human = false
+  team = 0
+  deaths = 0
+  streak = 0
+  captures = 0
+  defenses = 0
+  respawnAt = 0
+  left = false
+  disconnected = false
   hp = 100
   armor = 0
   cash = 0

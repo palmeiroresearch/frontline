@@ -1,3 +1,4 @@
+import { sameTeam, playObjective } from './domination'
 import { protectedOnLanding } from './descent'
 import { angle, dist, dist2, offset } from '../core/math'
 import { fire, reload, visible } from './combat'
@@ -16,10 +17,11 @@ function decide(m: Match, a: Actor) {
   for (const b of m.actors) {
     if (
       b === a ||
+      sameTeam(a, b) ||
       !b.hp ||
       b.flight !== 'ground' ||
       protectedOnLanding(m, b) ||
-      (!m.options.flight && m.time < 2.4 && b.shotAt < 0) ||
+      (!m.dom && !m.options.flight && m.time < 2.4 && b.shotAt < 0) ||
       dist2(b, a) > range * range ||
       !visible(m, a, b)
     )
@@ -33,10 +35,10 @@ function decide(m: Match, a: Actor) {
     a.memory = 2.6
   }
   const danger = m.strikes.find((s) => s.kind !== 2 && dist2(s, a) < 160 ** 2)
-  const retreat = dist(z, a) > z.r - 70 || (z.closing && dist(a, z.next) > z.next.r + 55)
+  const retreat = !m.dom && (dist(z, a) > z.r - 70 || (z.closing && dist(a, z.next) > z.next.r + 55))
   if (a.car && (a.target || !retreat || a.stuck > 0.35)) m.toggleCar(a)
   if (!a.car && retreat && !a.target && dist(a, z) > 500 && a.stuck < 0.2 && m.vehicle(a)) m.toggleCar(a)
-  if (a.hp < 50 && a.med && !a.target && !a.heal && !a.car && !z.outside(a)) a.heal = 1.6
+  if (a.hp < 50 && a.med && !a.target && !a.heal && !a.car && (m.dom || !z.outside(a))) a.heal = 1.6
   const box = !a.guns[0] && m.loot.find((q) => q.kind === 'crate' && !q.used && dist2(a, q) < 320 ** 2)
   if (box && dist(a, box) < 43 && m.map.ray(a, box, 1) > 1) open(m, a, box)
   a.pace = 75 + skill * 9
@@ -44,6 +46,10 @@ function decide(m: Match, a: Actor) {
     a.path = []
     a.dir = angle(danger, a)
     a.pace = 185
+    return
+  }
+  if (m.dom && (!a.target || range > 225 || m.dom.points.some((p) => dist(a, p) < 88))) {
+    playObjective(m, a)
     return
   }
   if (a.target && !retreat) {
@@ -123,7 +129,7 @@ export function ai(m: Match, a: Actor, dt: number) {
       !a.current.reload
     ) {
       fire(m, a)
-      a.current.cool += m.rng(0.18, 0.42) * (1.8 - 0.45 * a.skill)
+      a.current.cool += (m.dom ? m.rng(0.035, 0.14) : m.rng(0.18, 0.42)) * (1.8 - 0.45 * a.skill)
     }
   } else if (a.current.ammo < guns[a.current.id].mag * 0.35) reload(m, a)
   if (a.current.ammo + a.current.stock === 0) {

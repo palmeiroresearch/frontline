@@ -8,3 +8,4 @@ dist/
 server/local.json
 build-server/
 dist-light/
+portable/
