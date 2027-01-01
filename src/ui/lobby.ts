@@ -1,3 +1,5 @@
+import { editor } from './kit'
+import { validKit, defaultKit } from '../game/support'
 import { plateCount } from '../game/armor'
 import {
   createElement,
@@ -19,13 +21,14 @@ import { surface, timer } from '../view/draw'
 import { weapons } from '../view/sprites'
 import type { Match } from '../game/match'
 import { buy, canBuy } from '../game/inventory'
-import { store } from '../game/rules'
+import { store, gear } from '../game/rules'
 
 export const el = (id: string) => document.getElementById(id)!
 export const panel = el('panel') as HTMLDialogElement
 const base = {
   ...defaults,
   teamSize: 6,
+  kit: defaultKit(),
   scoreLimit: 150,
   volume: 60,
   combat: 85,
@@ -56,6 +59,7 @@ function save(key: string, value: object) {
   }
 }
 export const prefs = load('options', base)
+if (!validKit(prefs.kit)) prefs.kit = defaultKit()
 const royaleStats = load('stats', clean),
   dominationStats = load('stats.domination', clean)
 
@@ -106,6 +110,10 @@ function icon(id: string, node: Parameters<typeof createElement>[0], label?: str
 }
 export function refresh() {
   const dom = prefs.mode === 'domination'
+  el('kitButton').hidden = !dom
+  if (dom)
+    el('kitButton').innerHTML =
+      'Equipamiento <span>' + guns[prefs.kit.primary].name + ' · 4 rachas ›</span>'
   el('royale').setAttribute('aria-pressed', String(!dom))
   el('tactical').setAttribute('aria-pressed', String(dom))
   el('menu').classList.toggle('tactical', dom)
@@ -197,6 +205,20 @@ export function show(
   }
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
+}
+export function configureKit(returnTo = close) {
+  show(
+    'Equipamiento',
+    '<div id="kitEditor"></div>' + button('saveKit', 'Guardar equipo', 'cta'),
+    returnTo,
+    true,
+    'Frente táctico · Dominación',
+  )
+  editor(prefs.kit, (k) => {
+    prefs.kit = k
+    refresh()
+    returnTo()
+  })
 }
 function configure() {
   if (prefs.mode === 'domination') {
@@ -310,8 +332,8 @@ function settings(ret = close) {
   }
   el('ok').onclick = back
   el('reset').onclick = () => {
-    const { count, skill, pace, flight, teamSize, mode, scoreLimit } = prefs
-    Object.assign(prefs, base, { count, skill, pace, flight, teamSize, mode, scoreLimit })
+    const { count, skill, pace, flight, teamSize, mode, scoreLimit, kit } = prefs
+    Object.assign(prefs, base, { count, skill, pace, flight, teamSize, mode, scoreLimit, kit })
     refresh()
     settings(ret)
   }
@@ -333,6 +355,7 @@ const keys = [
   ['4', 'Activar UAV'],
   ['5 · 6 · 7', 'Mortero / avión / drones'],
   ['8', 'Cortina de humo'],
+  ['Z', 'Cambiar racha a sustituir'],
   ['T', 'Girar ataque o cortina'],
   ['M', 'Mapa táctico'],
   ['Tab', 'Clasificación de Dominación'],
@@ -428,6 +451,7 @@ export function lobby(start: (o: Options) => void, serverStats: () => void) {
     prefs.mode = 'domination'
     refresh()
   }
+  el('kitButton').onclick = () => configureKit()
   el('configure').onclick = configure
   el('play').onclick = () => el('start').focus()
   el('start').onclick = () =>
@@ -509,10 +533,14 @@ export function gameMenu(resume: () => void, leave: () => void, option = false, 
     el('cancel').onclick = draw
   }
 }
-export function shopping(m: Match, resume: () => void, request?: (id: number) => void) {
+export function shopping(
+  m: Match,
+  resume: () => void,
+  request?: (id: number, replacement: number) => void,
+) {
   show(
     'Estación de compra',
-    '<div class="shop">' +
+    '<div id="exchange"></div><div class="shop">' +
       store
         .map(
           (s) =>
@@ -536,10 +564,12 @@ export function shopping(m: Match, resume: () => void, request?: (id: number) =>
   el('end').onclick = resume
   for (const s of store)
     el('buy' + s.id).onclick = () => {
-      if (request) request(s.id)
-      else buy(m, s.id)
+      const replacement = Number(el('exchange').dataset.slot || 0)
+      if (request) request(s.id, replacement)
+      else buy(m, s.id, replacement)
       liveStatus(m)
     }
+  liveStatus(m)
 }
 export function liveStatus(m: Match) {
   const status = el('live')
@@ -556,6 +586,37 @@ export function liveStatus(m: Match) {
   if (status.textContent !== msg) status.textContent = msg
   status.classList.toggle('alert', p.hp < 35 || m.time - p.hitAt < 1.2)
   if (m.shopping) {
+    const ex = el('exchange')
+    const ids = p.belt.join(',')
+    if (ex.dataset.ids !== ids) {
+      ex.dataset.ids = ids
+      ex.dataset.slot = '0'
+      ex.innerHTML =
+        p.belt.length < 2
+          ? ''
+          : '<h3>Al comprar otra racha, soltar</h3><div class="replacement">' +
+            p.belt
+              .map(
+                (id, n) =>
+                  '<button aria-pressed="' +
+                  (n === 0) +
+                  '"><em>Espacio ' +
+                  (n + 1) +
+                  '</em>' +
+                  gear[id].name +
+                  '</button>',
+              )
+              .join('') +
+            '</div>'
+      const buttons = ex.querySelectorAll('button')
+      buttons.forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            ex.dataset.slot = String(i)
+            buttons.forEach((v, j) => v.setAttribute('aria-pressed', String(i === j)))
+          }),
+      )
+    }
     const balance = el('balance'),
       txt = 'Saldo · $' + p.cash
     if (balance.textContent !== txt) balance.textContent = txt

@@ -1,4 +1,4 @@
-# Frontline 7.9 · Isla Bruma y Dársena 09
+# Frontline 7.10 · Isla Bruma y Dársena 09
 
 Juego de acción cenital para navegador. En **Battle Royale** gana el último superviviente de Isla Bruma. En **Frente táctico** tienes Dominación, donde dos equipos luchan por mantener los tres puntos de Dársena 09.
 
@@ -13,6 +13,19 @@ Al abrir el juego, la pantalla de carga muestra el porcentaje y los MB recibidos
 **Desplegar** inicia una partida local del modo seleccionado. **Servidor** permite conectarse a una sala privada que esté en marcha. La edición ligera conserva la jugabilidad y sustituye la portada por un mapa generado en el navegador. Usa menos datos al omitir la música y varias grabaciones. Para instalar la PWA elige la versión completa. Cada dominio mantiene su propia caché y su propio almacenamiento local.
 
 ### Frente táctico · Dominación
+
+En **Equipamiento** eliges una de cuatro armas principales y cuatro de cinco rachas. La pistola Víbora se mantiene como secundaria. Desmarca una racha antes de sustituirla. La selección se guarda en este navegador. En **Servidor** puedes editarla antes de entrar.
+
+| Bajas consecutivas | Racha si está equipada |
+|---:|---|
+| 3 | UAV |
+| 4 | Cortina de humo |
+| 5 | Mortero |
+| 8 | Ataque aéreo |
+| 12 | Enjambre |
+
+![Equipo de Dominación](docs/equipamiento.jpg)
+
 
 Elige **Frente táctico → Desplegar** para jugar 6 contra 6. La tarjeta **Dominación** permite elegir de 3 a 12 personas o bots por equipo, ajustar la dificultad y fijar una meta de 75, 150 o 200 puntos. El primer equipo que llega a la meta gana. A los cinco minutos decide el marcador, con empate si está igualado.
 
@@ -56,7 +69,7 @@ Puedes configurar el servidor desde el navegador del anfitrión. Escribe `panel`
 
 Para una prueba en el mismo equipo ejecuta `npm ci`, `npm run build` y `npm run server`. Entra en [la sala](http://127.0.0.1:3030/#sala) desde dos perfiles de navegador. El archivo `server/config.json` escucha solo en el equipo local por defecto. La guía explica cómo alojar una sala para amigos y generar el paquete para Windows, macOS y Linux.
 
-Actualiza cliente y servidor juntos a 7.9 (protocolo 5). El servidor valida las órdenes y calcula los resultados. El menú **Estadísticas** muestra las partidas locales y permite consultar por separado el historial de cada servidor. El entrenamiento queda excluido. No existe todavía clasificación por habilidad.
+Actualiza cliente y servidor juntos a 7.10 (protocolo 6). El servidor valida las órdenes y calcula los resultados. El menú **Estadísticas** muestra las partidas locales y permite consultar por separado el historial de cada servidor. El entrenamiento queda excluido. No existe todavía clasificación por habilidad.
 
 ### Elegir dónde aterrizar
 
@@ -141,7 +154,7 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 - Los casquillos, las chispas de impacto, los destellos de las cajas y los fragmentos de placa se ajustan a la calidad gráfica. La opción de reducir movimiento del sistema limita la cantidad y el brillo de las partículas.
 - Las ventanas permiten el paso de balas. Los muros y las puertas cerradas protegen del fuego. El humo oculta a los combatientes.
 - Los contratos indican un área de búsqueda que se actualiza cada ocho segundos. El mapa señala las tiendas en verde y los contratos en amarillo.
-- Las bajas otorgan créditos. Las rachas de 3, 5, 8 y 12 bajas desbloquean apoyos. El siguiente círculo blanco permite preparar la retirada antes de que se cierre el perímetro azul.
+- Las bajas en Battle Royale dan créditos. Consigue rachas en la tienda o recógelas del suelo con E. La probabilidad de que salga una racha es del 1 % por cofre normal y del 3 % por cofre de élite. Puedes llevar dos cargas en total. La tercera sustituye a la primera y deja la anterior en el suelo. Pulsa Z para cambiar cuál soltar antes de recoger otra. En la tienda elige la ranura directamente. El entrenamiento individual conserva todos los apoyos. El siguiente círculo blanco permite preparar la retirada antes de que se cierre el perímetro azul.
 - Los ajustes y las estadísticas de las partidas terminadas se guardan en el navegador cuando admite almacenamiento local. Se excluyen los entrenamientos.
 
 ![Vista de Ciudadela con lluvia y una estación de compra](docs/combate.jpg)

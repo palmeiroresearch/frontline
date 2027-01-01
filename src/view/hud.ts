@@ -1,3 +1,4 @@
+import { equipped, shortNames } from '../game/support'
 import { plateFill, plateCount, plates } from '../game/armor'
 import { scoreBar, captureHint } from './dock'
 import { swarm } from '../game/swarm'
@@ -199,23 +200,23 @@ export function hud(
   )
   if (gun.reload) rect(g, orange, x, ay + 83, (w - x - 16) * (1 - gun.reload / guns[gun.id].reload), 3)
   if (!small && !touch) {
-    const d = Math.min(71, (w - 562) / gear.length)
-    if (d >= 39)
-      gear.forEach((it, i) => {
-        const l = mid + d * (i - gear.length / 2),
-          active = m.selected === i
+    const slots = equipped(m)
+    const d = Math.min(74, (w - 536) / slots.length)
+    if (d >= 36)
+      slots.forEach((i, index) => {
+        const l = mid + d * (index - slots.length / 2),
+          active = i >= 0 && m.selected === i
         rect(g, active ? orange : ink, l, h - 72, d - 3, 56)
+        if (i < 0) {
+          label(g, '+', l + d / 2, h - 56, 20, '#89b9c6')
+          label(g, 'VACÍO', l + d / 2, h - 34, 12, '#89b9c6')
+          return
+        }
         const c = a.inventory[i] ? (active ? '#121b1d' : '#fff5dc') : '#98a1a1'
-        label(g, it.key, l + 9, h - 57, 15, active ? '#131a1d' : orange)
-        label(g, String(a.inventory[i]), l + d - 14, h - 57, 15, c)
-        label(
-          g,
-          ['FRAG', 'FLASH', 'HUMO', 'UAV', 'MORT.', 'AIRE', 'ENJ.', 'VELO'][i],
-          l + d / 2 - 2,
-          h - 34,
-          d < 48 ? 11 : 14,
-          c,
-        )
+        label(g, gear[i].key, l + 9, h - 57, 15, active ? '#131a1d' : orange)
+        label(g, String(a.belt.length && i >= 3 ? 1 : a.inventory[i]), l + d - 14, h - 57, 15, c)
+        label(g, shortNames[i], l + d / 2 - 2, h - 34, d < 48 ? 11 : 14, c)
+        if (index === 3 && a.belt.length === 2) rect(g, '#79e3d2', l, h - 18, d - 3, 2)
       })
   }
   if (m.marker) {

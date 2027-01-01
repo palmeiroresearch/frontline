@@ -1,3 +1,4 @@
+import { defaultKit } from './support'
 import { plate } from './armor'
 import { xy, type Point } from '../core/math'
 import { weapon, type Weapon } from './rules'
@@ -22,7 +23,8 @@ export const idle = (): Input => ({
 })
 export type Car = Point & { a: number; boat: boolean; hp: number; driver?: Actor }
 export type Item = Point & {
-  kind: 'crate' | 'cash' | 'med' | 'ammo' | 'armor' | 'weapon' | 'shop' | 'contract'
+  kind: 'crate' | 'cash' | 'med' | 'ammo' | 'armor' | 'weapon' | 'shop' | 'contract' | 'support'
+  support?: number
   gun?: Weapon
   rare?: boolean
   amount?: number
@@ -97,6 +99,8 @@ export class Actor {
   shotAt = -10
   hitAt = -10
   hitFrom = 0
+  belt: number[] = []
+  kit = defaultKit()
   inventory = [1, 0, 1, 0, 0, 0, 0, 0]
   guns: (Weapon | null)[] = [null, weapon(0)]
   slot = 1

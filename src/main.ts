@@ -13,6 +13,7 @@ import {
   result,
   recordResult,
   shopping,
+  prefs,
   liveStatus,
 } from './ui/lobby'
 import { Controls } from './ui/input'
@@ -140,7 +141,7 @@ function action(code: string) {
   controls.input.actions.push(code)
 }
 function start(options: Options) {
-  enter(new Match(options, Math.floor(Math.random() * 4294967296)))
+  enter(new Match(options, Math.floor(Math.random() * 4294967296), 1, false, [prefs.kit]))
 }
 function enter(session: Match, client?: Connection) {
   cancelAnimationFrame(request)
@@ -253,7 +254,7 @@ function loop(now: number) {
     } else if (m.shopping && !panel.open) {
       controls.clear()
       nextStatus = 0
-      shopping(m, resume, connection ? (id) => connection?.buy(id) : undefined)
+      shopping(m, resume, connection ? (id, slot) => connection?.buy(id, slot) : undefined)
     }
     if (panel.open && now >= nextStatus) {
       liveStatus(m)

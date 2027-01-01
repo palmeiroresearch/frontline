@@ -1,3 +1,4 @@
+import { shortNames } from '../game/support'
 import { tossTime } from '../game/loot'
 import type { Actor, Car, Item } from '../game/model'
 import { circle, glow, label, line, orange, place, poly, rect, ring, surface, type Ctx } from './draw'
@@ -200,6 +201,13 @@ export function loot(g: Ctx, b: Item, t: number) {
   } else if (k === 'weapon') {
     rect(g, '#e3e1c3b8', x - 25, y - 11, 50, 22)
     g.drawImage(weapons[b.gun!.id], x - 24, y - 8, 48, 16)
+  } else if (k === 'support') {
+    glow(g, '#70effcaa', x, y, 33 + Math.cos(t * 4) * 6)
+    rect(g, '#0e212b', x - 21, y - 13, 42, 28)
+    rect(g, '#75edec', x - 20, y - 12, 40, 24)
+    rect(g, '#10333b', x - 18, y - 10, 36, 20)
+    label(g, shortNames[b.support!], x, y, 12, '#baffff')
+    line(g, '#a5ffff', 2, x - 5, y - 20, x, y - 16, x + 5, y - 20)
   } else if (k === 'shop') {
     rect(g, black, x - 22, y - 15, 44, 30)
     rect(g, '#41735b', x - 19, y - 12, 38, 24)

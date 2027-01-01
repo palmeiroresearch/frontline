@@ -1,3 +1,4 @@
+import type { Kit } from '../game/support'
 import { Match } from '../game/match'
 import type { Input, Item } from '../game/model'
 import { weapon } from '../game/rules'
@@ -47,6 +48,7 @@ export class Connection {
     password: string,
     private handlers: Handlers,
     statsOnly = false,
+    kit?: Kit,
   ) {
     const key = 'frontline.7.server.' + url
     const ws = (this.ws = new WebSocket(url))
@@ -58,7 +60,7 @@ export class Connection {
       } catch {
         /* Sesión temporal */
       }
-      ws.send(JSON.stringify({ type: 'join', version: protocol, name, token, password, statsOnly }))
+      ws.send(JSON.stringify({ type: 'join', version: protocol, name, token, password, statsOnly, kit }))
     }
     ws.onmessage = (e) => {
       if (this.ended) return
@@ -128,8 +130,8 @@ export class Connection {
   sector(sector: number, death: number) {
     this.send({ type: 'sector', sector, death })
   }
-  buy(item: number) {
-    this.send({ type: 'buy', item })
+  buy(item: number, replacement = 0) {
+    this.send({ type: 'buy', item, replacement })
   }
   exitShop() {
     this.closePending = true

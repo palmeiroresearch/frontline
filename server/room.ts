@@ -1,3 +1,4 @@
+import { defaultKit, type Kit } from '../src/game/support'
 import { randomUUID, randomInt } from 'node:crypto'
 import type WebSocket from 'ws'
 import { selectSector } from '../src/game/deployment'
@@ -19,6 +20,7 @@ type Client = {
   input: InputBuffer
   deadline: number
   done: boolean
+  kit: Kit
   known: Set<number>
 }
 export function send(ws: WebSocket | undefined, data: unknown) {
@@ -199,7 +201,7 @@ export class Room {
         names: this.clients.map((x) => x.name),
       })
   }
-  join(key: string, ws: WebSocket, name: string, now: number) {
+  join(key: string, ws: WebSocket, name: string, now: number, kit = defaultKit()) {
     const found = this.clients.find((c) => c.key === key)
     if (found) {
       if (found.socket || found.done || now > found.deadline)
@@ -226,6 +228,7 @@ export class Room {
       deadline: 0,
       done: false,
       known: new Set(),
+      kit,
     })
     this.notify(now)
   }
@@ -280,6 +283,7 @@ export class Room {
       randomInt(1, 4294967296),
       n,
       true,
+      this.clients.map((c) => c.kit),
     ))
     this.clients.forEach((cl, id) => (m.actors[id].name = cl.name))
     this.clients.forEach((cl, id) => this.sync(cl, id))
@@ -303,12 +307,12 @@ export class Room {
         a.flight = 'ground'
         hurt(m, a, 1000, undefined, false)
       }
-      const { i, use, choice } = c.input.take(now)
+      const { i, use, choice, replacement } = c.input.take(now)
       if (choice) selectSector(m, a, choice.sector, choice.death)
       if (a.hp && seat.shopping && use !== -1)
         m.forPlayer(id, () => {
           if (use === -2 || nearby(m)?.item?.kind !== 'shop') seat.shopping = false
-          else buy(m, use)
+          else buy(m, use, replacement)
         })
       return i
     })

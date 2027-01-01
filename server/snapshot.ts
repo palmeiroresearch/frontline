@@ -115,6 +115,8 @@ export function snapshot(m: Match, id: number, events: Event[], ack: number, boa
       damage: a.damage,
       guns: a.guns,
       inventory: a.inventory,
+      kit: a.kit,
+      belt: a.belt,
       hitAt: a.hitAt,
       hitFrom: a.hitFrom,
       shotAt: a.shotAt,
@@ -192,6 +194,7 @@ function pack(item: Item, key: number, m: Match, a: Actor) {
     kind,
     rare,
     amount,
+    support: item.support,
     gun: gun ? { id: gun.id } : undefined,
     drop: drop && m.time - drop.at < 1 && visible(m, a, drop) ? drop : undefined,
   }

@@ -1,3 +1,4 @@
+import { validKit, type Kit } from './support'
 import { Deployment } from './deployment'
 import { advance, createDomination, deploy, type Domination, type Standing } from './domination'
 import { botJump, descend, drop } from './descent'
@@ -141,6 +142,7 @@ export class Match {
     readonly seed: number,
     readonly humans = 1,
     readonly online = false,
+    kits: Kit[] = [],
   ) {
     if (!Number.isInteger(humans) || humans < 1 || humans > options.count)
       throw RangeError('Participantes no válidos')
@@ -181,6 +183,8 @@ export class Match {
       b.skill = options.skill
       b.landing = p
       if (this.dom) {
+        if (b.human && validKit(kits[i]))
+          b.kit = { primary: kits[i].primary, supports: [...kits[i].supports] }
         b.team = 1 + (i % 2)
         deploy(this, b)
       } else if (options.flight) {
@@ -285,6 +289,10 @@ export class Match {
         a.slideCd = 1.3
         a.slideDir = dir
         a.stamina -= 25
+      }
+      if (code === 'KeyZ' && a.belt.length === 2) {
+        a.belt.reverse()
+        this.note('Se sustituirá ' + gear[a.belt[0]].name, a)
       }
       if (code === 'KeyT') this.rotation += Math.PI / 12
       if (code === 'Escape') this.selected = -1

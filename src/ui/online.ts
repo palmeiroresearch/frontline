@@ -1,7 +1,7 @@
 import { address, Connection } from '../net/client'
 import { difficulties } from '../game/rules'
 import type { Match } from '../game/match'
-import { el, show, close, statCards } from './lobby'
+import { el, show, close, statCards, configureKit, prefs } from './lobby'
 export function online(start: (client: Connection, match: Match) => void, leave: () => void) {
   let link: Connection | undefined
   let server = '',
@@ -28,6 +28,9 @@ export function online(start: (client: Connection, match: Match) => void, leave:
       '<form id="joinForm"><label>Servidor<input id="host" type="text" placeholder="https://juego.ejemplo.com" required maxlength="180" spellcheck="false"></label>' +
         '<label>Nombre<input id="nick" maxlength="18" required autocomplete="nickname" placeholder="Operador"></label>' +
         '<label>Clave de sala<input id="password" type="password" placeholder="Si es privada" maxlength="96" autocomplete="off"></label>' +
+        (statsOnly
+          ? ''
+          : '<button type="button" class="secondary" id="serverKit">Equipamiento de Dominación</button>') +
         '<p id="notice" role="status"></p><button class="cta" id="join" type="submit">' +
         (statsOnly ? 'Consultar' : 'Unirme a la sala') +
         '</button></form>' +
@@ -39,6 +42,16 @@ export function online(start: (client: Connection, match: Match) => void, leave:
     const input = (id: string) => el(id) as HTMLInputElement
     input('nick').value = nick
     input('host').value = server
+    if (!statsOnly)
+      el('serverKit').onclick = () => {
+        server = input('host').value
+        nick = input('nick').value
+        const password = input('password').value
+        configureKit(() => {
+          form()
+          input('password').value = password
+        })
+      }
     el('notice').textContent = error
     el('joinForm').onsubmit = (e) => {
       e.preventDefault()
@@ -138,6 +151,7 @@ export function online(start: (client: Connection, match: Match) => void, leave:
             },
           },
           statsOnly,
+          prefs.kit,
         )
       } catch (e) {
         el('notice').textContent = e instanceof Error ? e.message : 'Dirección inválida.'

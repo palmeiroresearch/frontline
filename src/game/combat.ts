@@ -1,3 +1,4 @@
+import { reward, spend } from './support'
 import { isSmoke, obscures, screen, smokeLife } from './smoke'
 import { plateCount } from './armor'
 import { scatter } from './loot'
@@ -82,11 +83,7 @@ export function hurt(m: Match, a: Actor, amount: number, by?: Actor, shield = tr
     if (by.human) {
       m.note('Baja · ' + a.name + (m.dom ? '  +100' : '  +$500'), by)
       m.event('kill', by)
-      for (const [i, n] of [3, 5, 8, 12].entries())
-        if ((m.dom ? by.streak : by.kills) % n === 0) {
-          by.inventory[3 + i] = Math.min(gear[3 + i].max, by.inventory[3 + i] + 1)
-          m.note('Racha · ' + gear[i + 3].name, by)
-        }
+      reward(m, by)
     }
   }
   m.feed.unshift({
@@ -196,7 +193,7 @@ export function activate(m: Match, i: number) {
   if (i === 3) {
     if (m.uav) return m.note('UAV activo')
     m.uav = 25
-    a.inventory[3]--
+    spend(a, 3)
     m.event('scan', a)
     m.note('UAV activo · 25 s')
     return
@@ -209,7 +206,7 @@ export function launch(m: Match, p: Point) {
   if (i < 0 || !a.inventory[i]) return
   a.safeUntil = 0
   const q = target(m, p)
-  a.inventory[i]--
+  spend(a, i)
   m.selected = -1
   m.releaseFire = true
   if (i === 5) m.event('flyby', q, m.rotation)

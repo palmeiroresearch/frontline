@@ -1,6 +1,7 @@
+import { giveSupport, supportIds, supportAtShop } from './support'
 import { dist, inside, offset, type Point } from '../core/math'
 import type { Actor, Item } from './model'
-import { curtainId, gear, guns, store, weapon, type Weapon } from './rules'
+import { gear, guns, store, weapon, type Weapon } from './rules'
 import type { Match } from './match'
 import { scatter, settled } from './loot'
 import { maxArmor, plate } from './armor'
@@ -26,7 +27,10 @@ export function open(m: Match, a: Actor, item: Item) {
   if (item.rare || m.rng() < 0.58) extras.push({ kind: 'med' })
   if (item.rare || m.rng() < 0.56) extras.push({ kind: 'armor' })
   if (extras.length === 1 || m.rng() < 0.35) extras.push({ kind: 'ammo' })
-  const slot = Math.floor(m.rng(0, item.rare ? 5 : 3))
+  // Las granadas son equipo normal. Una racha aparece como objeto independiente.
+  if (!m.training && m.rng() < (item.rare ? 0.03 : 0.01))
+    extras.push({ kind: 'support', support: supportIds[Math.floor(m.rng(0, supportIds.length))] })
+  const slot = Math.floor(m.rng(0, 3))
   a.inventory[slot] = Math.min(gear[slot].max, a.inventory[slot] + 1)
   const first = !a.guns[0]
   if (first) equip(a, w, m)
@@ -51,6 +55,7 @@ export function collect(m: Match, a: Actor) {
       Math.abs(item.x - a.x) > 28 ||
       dist(a, item) > 28 ||
       item.kind === 'crate' ||
+      item.kind === 'support' ||
       item.kind === 'weapon' ||
       item.kind === 'shop' ||
       item.kind === 'contract' ||
@@ -84,7 +89,7 @@ export function nearby(m: Match) {
       o.used ||
       !settled(o, m.time) ||
       Math.abs(o.x - a.x) > 50 ||
-      !['shop', 'crate', 'weapon', 'contract'].includes(o.kind)
+      !['shop', 'crate', 'weapon', 'contract', 'support'].includes(o.kind)
     )
       continue
     const n = dist(a, o)
@@ -95,15 +100,19 @@ export function nearby(m: Match) {
   }
   if (item) {
     const label =
-      item.kind === 'crate'
-        ? 'Abrir caja' + (item.rare ? ' de élite' : '')
-        : item.kind === 'weapon'
-          ? 'Recoger ' + guns[item.gun!.id].name
-          : item.kind === 'shop'
-            ? 'Estación de compra'
-            : item.rare
-              ? 'Cazar al líder'
-              : 'Aceptar contrato'
+      item.kind === 'support'
+        ? 'Tomar ' +
+          gear[item.support!].name +
+          (a.belt.length === 2 ? ' · Sale ' + gear[a.belt[0]].name + ' [Z]' : '')
+        : item.kind === 'crate'
+          ? 'Abrir caja' + (item.rare ? ' de élite' : '')
+          : item.kind === 'weapon'
+            ? 'Recoger ' + guns[item.gun!.id].name
+            : item.kind === 'shop'
+              ? 'Estación de compra'
+              : item.rare
+                ? 'Cazar al líder'
+                : 'Aceptar contrato'
     return { label, item }
   }
   const door = m.map.nearDoor(a)
@@ -122,6 +131,11 @@ export function interact(m: Match) {
   } else if (o.item) {
     const i = o.item
     if (i.kind === 'crate') open(m, a, i)
+    if (i.kind === 'support' && i.support !== undefined && !m.dom) {
+      i.used = true
+      giveSupport(m, a, i.support)
+      m.event('pickup', a)
+    }
     if (i.kind === 'weapon') {
       i.used = true
       equip(a, i.gun!, m, i)
@@ -148,22 +162,28 @@ export function interact(m: Match) {
 export function canBuy(m: Match, id: number) {
   const p = m.player,
     s = store[id]
-  if (!s || !m.shopping || p.cash < s.cost || m.finished) return false
-  if (id === curtainId) return p.inventory[7] < gear[7].max
-  if (id < 7) return p.inventory[id] < gear[id].max
+  if (m.dom || !p.hp || !s || !m.shopping || p.cash < s.cost || m.finished) return false
+  const support = supportAtShop(id)
+  if (support >= 0)
+    return m.training ? p.inventory[support] < gear[support].max : p.inventory[support] < 2
+  if (id < 3) return p.inventory[id] < gear[id].max
   if (id === 7) return p.armor < maxArmor
   if (id >= 10) return !p.guns.some((w) => w?.id === id - 9)
   return true
 }
-export function buy(m: Match, id: number) {
+export function buy(m: Match, id: number, replacement = 0) {
   if (!canBuy(m, id)) return
   const p = m.player
   p.cash -= store[id].cost
-  if (id < 7) p.inventory[id]++
+  const support = supportAtShop(id)
+  if (support >= 0) {
+    if (replacement === 1 && p.belt.length === 2) p.belt.reverse()
+    giveSupport(m, p, support)
+  }
+  if (id < 3) p.inventory[id]++
   if (id === 7) addPlate(m, p)
   if (id === 8) p.current.stock += 3 * guns[p.current.id].mag
   if (id === 9) p.med += 2
-  if (id === curtainId) p.inventory[7]++
-  else if (id >= 10) equip(p, weapon(id - 9), m)
+  if (id >= 10 && support < 0) equip(p, weapon(id - 9), m)
   m.event('pickup', p)
 }

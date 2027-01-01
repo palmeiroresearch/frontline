@@ -1,3 +1,4 @@
+import { validKit } from '../src/game/support'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
@@ -123,7 +124,9 @@ export function createGame(config: Config, root: string, password = '') {
           ws.close(1000)
           return
         }
-        const error = room.join(id, ws, v.name.trim(), now)
+        if (v.kit !== undefined && !validKit(v.kit))
+          return reject('Elige un arma principal y cuatro rachas distintas.')
+        const error = room.join(id, ws, v.name.trim(), now, v.kit)
         if (error) return reject(error)
         clearTimeout(timeout)
         joined = true

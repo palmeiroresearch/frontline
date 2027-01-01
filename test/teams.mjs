@@ -41,6 +41,14 @@ try {
     )
     await p.goto('http://127.0.0.1:' + listener.address().port + '/#sala')
     await p.fill('#nick', nick)
+    if (!touch) {
+      await p.click('#serverKit')
+      await p.click('[data-gun="2"]')
+      await p.click('[data-streak="3"]')
+      assert.ok(await p.isDisabled('#saveKit'))
+      await p.click('[data-streak="7"]')
+      await p.click('#saveKit')
+    }
     await p.click('#join')
     await p.waitForSelector('#roster')
     assert.match(await p.innerText('#panel'), /Dominación/i)
@@ -49,6 +57,9 @@ try {
   const a = await join('Sur'),
     b = await join('Norte', true)
   await Promise.all([a, b].map((c) => c.p.waitForSelector('#game.tactical')))
+  assert.equal(a.frames.at(-1).self.guns[0].id, 2)
+  assert.ok(a.frames.at(-1).self.kit.supports.includes(7))
+  assert.equal(b.frames.at(-1).self.guns[0].id, 1)
   await b.p.tap('#standings')
   await b.p.waitForSelector('#board .self')
   assert.match(await b.p.innerText('#board .team2 .self'), /Norte/)

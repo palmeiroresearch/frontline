@@ -82,7 +82,7 @@ export function deploy(m: Match, a: Actor) {
     memory: 0,
     rest: 0,
     dir: a.team === 1 ? 0 : Math.PI,
-    guns: [weapon(1), weapon(0)],
+    guns: [weapon(a.kit.primary), weapon(0)],
     inventory: [1, 1, 1, ...a.inventory.slice(3)],
     safeUntil: m.time + 2.25,
   })

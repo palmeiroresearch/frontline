@@ -10,6 +10,7 @@ export class InputBuffer {
   private pending = false
   private actions: string[] = []
   private use = -1
+  private replacement = 0
   private choice?: { sector: number; death: number }
   read(value: Record<string, unknown>, now: number) {
     const { seq, x, y, target, run, fire, ads, actions } = value
@@ -29,12 +30,20 @@ export class InputBuffer {
         return false
       this.choice = { sector, death }
     } else if (value.type === 'buy' || value.type === 'close') {
-      if (Object.keys(value).some((k) => !['type', 'seq', 'item'].includes(k))) return false
+      if (
+        Object.keys(value).some(
+          (k) => !['type', 'seq', 'item', ...(value.type === 'buy' ? ['replacement'] : [])].includes(k),
+        )
+      )
+        return false
       if (
         value.type === 'buy' &&
         (typeof value.item !== 'number' || !Number.isInteger(value.item) || !store[value.item])
       )
         return false
+      if (value.replacement !== undefined && value.replacement !== 0 && value.replacement !== 1)
+        return false
+      this.replacement = value.replacement === 1 ? 1 : 0
       this.use = value.type === 'close' ? -2 : Number(value.item)
     } else {
       if (
@@ -77,6 +86,6 @@ export class InputBuffer {
     this.use = -1
     const choice = this.choice
     this.choice = undefined
-    return { i, use, choice }
+    return { i, use, choice, replacement: this.replacement }
   }
 }
