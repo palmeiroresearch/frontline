@@ -1,4 +1,4 @@
-# Frontline 7.10 · Isla Bruma y Dársena 09
+# Frontline 7.11 · Isla Bruma y Dársena 09
 
 Juego de acción cenital para navegador. En **Battle Royale** gana el último superviviente de Isla Bruma. En **Frente táctico** tienes Dominación, donde dos equipos luchan por mantener los tres puntos de Dársena 09.
 
@@ -69,7 +69,7 @@ Puedes configurar el servidor desde el navegador del anfitrión. Escribe `panel`
 
 Para una prueba en el mismo equipo ejecuta `npm ci`, `npm run build` y `npm run server`. Entra en [la sala](http://127.0.0.1:3030/#sala) desde dos perfiles de navegador. El archivo `server/config.json` escucha solo en el equipo local por defecto. La guía explica cómo alojar una sala para amigos y generar el paquete para Windows, macOS y Linux.
 
-Actualiza cliente y servidor juntos a 7.10 (protocolo 6). El servidor valida las órdenes y calcula los resultados. El menú **Estadísticas** muestra las partidas locales y permite consultar por separado el historial de cada servidor. El entrenamiento queda excluido. No existe todavía clasificación por habilidad.
+Actualiza cliente y servidor juntos a 7.11 (protocolo 6). El servidor valida las órdenes y calcula los resultados. El menú **Estadísticas** muestra las partidas locales y permite consultar por separado el historial de cada servidor. El entrenamiento queda excluido. No existe todavía clasificación por habilidad.
 
 ### Elegir dónde aterrizar
 
@@ -130,14 +130,26 @@ Para generar el **HTML portátil** ejecuta `npm run build`. Los archivos autóno
 | Curarse | H |
 | Fragmentación, flash y humo | G, F y X, después clic |
 | UAV, mortero, ataque aéreo y enjambre | 4, 5, 6 y 7 |
-| Girar el ataque aéreo | T |
+| Desplegar la cortina de humo | 8 y clic |
+| Girar el ataque aéreo o la cortina | T |
+| Elegir la racha que soltarás al recoger otra | Z |
 | Consultar el mapa y colocar una marca | M y clic |
 | Elegir destino tras una baja en Dominación | 1, 2, 3, 4 o 0 |
 | Ver la clasificación de Dominación | Mantener Tab |
 | Cancelar una selección, cerrar el mapa o abrir el menú | Esc |
 | Ajustes | O |
 
-En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. Los dos controles aparecen donde apoyas cada dedo. Puedes mantener el movimiento mientras recargas o cambias de arma con los botones inferiores. La partida sigue en marcha mientras abres la tienda, el mapa o cualquier menú. Busca cobertura antes de comprar. Los paneles muestran la vida, el blindaje y el reloj.
+### Controles táctiles
+
+- Desliza el pulgar por la mitad izquierda para caminar o dirigir la caída. Aléjalo del centro de la palanca para correr. Puedes mantener el gesto mientras recargas, te deslizas o cambias de arma.
+- Arrastra por la derecha para apuntar. Toca la mira para afinar la puntería. Mantén pulsado el gatillo naranja y arrástralo para corregir los disparos. Con tres dedos puedes usar el gatillo izquierdo mientras mueves la mira con el derecho.
+- Toca el arma para cambiarla y el minimapa para ampliarlo. Los botones de interacción aparecen cerca de puertas, vehículos, cajas y tiendas. Si llevas dos rachas, **Cambiar** elige cuál vas a soltar y **Tomar** recoge la nueva.
+- Para lanzar humo, toca **Humo** o **Cort.** y apunta desde la zona derecha. Usa **Girar** para orientar la cortina y pulsa el gatillo para confirmar. **Cancelar** conserva la carga.
+- En **Ajustes → Controles táctiles** cambia sensibilidad, tamaño, opacidad, palanca fija, segundo gatillo y disparo al arrastrar. En **Distribución de botones** arrastra los controles circulares y guarda el diseño. El navegador conserva posiciones independientes para horizontal y vertical.
+
+![Controles táctiles en Dársena 09](docs/mandos.jpg)
+
+La partida sigue en marcha mientras abres la tienda, el mapa o cualquier menú. Busca cobertura antes de comprar. Los paneles muestran la vida, el blindaje y el reloj.
 
 ![Ruta de vuelo, veinte distritos y zona de cierre](docs/despliegue.jpg)
 
@@ -211,7 +223,7 @@ npm run test:pwa
 
 La simulación `npm run bench:domination` juega 12 partidas por tamaño de sala con 6, 12, 16 y 24 bots. Mide victorias, duración, tiempo hasta la primera bandera propia y reapariciones por zona (base, A, B, C). Cuenta las que ocurren a menos de 280 unidades de un rival o con línea de tiro directa a menos de 960. Usa `npm run bench:domination -- 3` para reducir la muestra a tres partidas por tamaño.
 
-Las ocho últimas pruebas usan Playwright. La de administración arranca el paquete generado con un perfil temporal y comprueba la consola, el panel privado y tres clientes conectados. La de redespliegue comprueba la selección con teclado y pantalla táctil y la reasignación al perder un objetivo. Las de equipos y Dominación cubren una sala con dos clientes y bots, la clasificación en pantalla táctil, la persistencia del modo y el reintento tras una descarga incompleta. La prueba multijugador abre dos clientes y contrasta la victoria registrada con el historial local. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
+Las nueve últimas pruebas usan Playwright. La de administración arranca el paquete generado con un perfil temporal y comprueba la consola, el panel privado y tres clientes conectados. La de redespliegue comprueba la selección con teclado y pantalla táctil y la reasignación al perder un objetivo. Las de equipos y Dominación cubren una sala con dos clientes y bots, la clasificación en pantalla táctil, la persistencia del modo y el reintento tras una descarga incompleta. La prueba multijugador abre dos clientes y contrasta la victoria registrada con el historial local. La de controles inicia Vite y comprueba las combinaciones del ratón, los gestos simultáneos con dos y tres dedos, el descenso, la cortina, la sustitución de rachas y el editor táctil en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
 
 Después de publicar, ejecuta `npm run test:access` para comprobar el dominio público con Chromium. La prueba simula 512 kbit/s y 180 ms de latencia, entra en la edición ligera y verifica que el diagnóstico de las tres direcciones mide la red incluso con la PWA activa. La simulación no reproduce la ruta de un proveedor concreto.
 

@@ -1,0 +1,543 @@
+/* Las zonas transparentes dejan pasar el gesto al campo de batalla. */
+.mobileHud {
+  --unit: clamp(42px, min(6.7vw, 12vh), 57px);
+  --alpha: 0.84;
+  --scale: 1;
+  --safeX: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --foot: max(8px, env(safe-area-inset-bottom));
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff5df;
+  font: 700 13px var(--cond);
+  touch-action: none;
+  -webkit-user-select: none;
+}
+.mobileHud button {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  background: #0e1a20c9;
+  border: 1px solid #eff2e888;
+  color: #fff8e6;
+  font: 700 13px var(--cond);
+  padding: 0;
+  letter-spacing: 0.015em;
+  box-shadow:
+    0 2px 6px #0c131849,
+    inset 0 1px 1px #ffffff35;
+  -webkit-tap-highlight-color: transparent;
+}
+.mobileHud button svg {
+  pointer-events: none;
+  width: 55%;
+  height: 55%;
+  stroke-width: 2;
+}
+.mobileHud [data-unit] {
+  position: absolute;
+  top: var(--cy, var(--y));
+  left: var(--cx, var(--x));
+  transform: translate(-50%, -50%) scale(var(--scale));
+  aspect-ratio: 1;
+  width: var(--unit);
+  border-radius: 50%;
+  opacity: var(--alpha);
+}
+.mobileHud button[data-unit] {
+  background: radial-gradient(ellipse at 50% 85%, #4e606579, #101b23b8 65%);
+  border: 1.5px solid #fff7debd;
+  box-shadow:
+    0 0 0 2px #0c151d55,
+    inset 0 0 0 3px #131d265e;
+}
+.mobileHud button:active,
+.mobileHud button.firing,
+.mobileHud button.active,
+.mobileHud button[aria-pressed='true'] {
+  background: #e8671cde;
+  color: #fffadf;
+  border-color: #ffcd8e;
+  opacity: 1;
+  box-shadow:
+    0 0 16px #f98c3670,
+    inset 0 0 0 2px #ffe3c967;
+}
+.mobileHud .pad {
+  --x: max(13%, calc(var(--safeX) + 52px));
+  --y: 72%;
+  width: calc(var(--unit) * 2.12);
+  background: radial-gradient(circle, #00000030 41%, transparent 42%), #12222b57;
+  border: 2px solid #fcf1d999;
+  box-shadow: 0 0 0 4px #10212b32;
+}
+.mobileHud .pad:before,
+.mobileHud .pad:after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border: 1px dashed #f4edd65e;
+  border-radius: 50%;
+}
+.mobileHud .pad:after {
+  inset: 28%;
+  background: radial-gradient(circle at 40% 28%, #fff9e8ce, #bdcbcc9c);
+  box-shadow: 0 2px 8px #0005;
+  transform: translate(var(--dx, 0), var(--dy, 0));
+  border: 1px solid #fdfff4ce;
+}
+.mobileHud .pad svg {
+  position: absolute;
+  top: -27%;
+  left: 35%;
+  width: 30%;
+  height: 30%;
+  color: #fffbe2;
+  filter: drop-shadow(0 2px 2px #121c25);
+}
+.mobileHud .pad.held {
+  left: var(--px);
+  top: var(--py);
+  border-color: #fff9dd;
+}
+.mobileHud .pad:not(.held):after {
+  transform: none;
+}
+.mobileHud .pad.run {
+  border-color: #ffac52;
+}
+.mobileHud .pad.run svg {
+  color: #ff9845;
+  top: -34%;
+}
+.mobileHud .mainFire {
+  --x: min(91%, calc(100% - var(--safeX) - 45px));
+  --y: 70%;
+  width: calc(var(--unit) * 1.63);
+}
+.mobileHud button.mainFire {
+  background: radial-gradient(circle, #77391bc9, #3b261aa8 62%, #ff9c4561 63%);
+  border: 2px solid #ff9740;
+  color: #ffe6b3;
+  box-shadow:
+    0 0 0 3px #41241369,
+    inset 0 0 0 4px #ffb26244;
+}
+.mobileHud button.mainFire.firing,
+.mobileHud button.mainFire.armed {
+  background: #ec691cd9;
+  color: #fff8d4;
+  box-shadow: 0 0 16px #ff882b80;
+}
+.mobileHud .altFire {
+  --x: 24%;
+  --y: 46%;
+  width: calc(var(--unit) * 1.14);
+}
+.mobileHud.singleFire .altFire {
+  display: none;
+}
+.mobileHud .aimButton {
+  --x: min(91%, calc(100% - var(--safeX) - 44px));
+  --y: 45%;
+}
+.mobileHud .reload {
+  --x: 80%;
+  --y: 59%;
+}
+.mobileHud .slide {
+  --x: 80%;
+  --y: 82%;
+}
+.mobileHud .med {
+  --x: 25%;
+  --y: 82%;
+}
+.mobileHud .med b,
+.mobileHud .gear b {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  line-height: 16px;
+  min-width: 16px;
+  color: #e8f8ec;
+  font-size: 12px;
+  background: #15252e;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.mobileHud .med b {
+  color: #a1f9cb;
+  right: 1px;
+  top: auto;
+  bottom: 0;
+}
+.mobileHud .quick {
+  position: absolute;
+  bottom: var(--foot);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  opacity: var(--alpha);
+}
+.mobileHud .utility,
+.mobileHud .supports,
+.mobileHud .context {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+}
+.mobileHud .gear,
+.mobileHud .emptySlot,
+.mobileHud .weapon {
+  position: relative;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  width: clamp(40px, min(6.3vw, 12vh), 56px);
+  height: clamp(40px, 11.9vh, 54px);
+}
+.mobileHud .gear span {
+  position: absolute;
+  bottom: 2px;
+  font-size: 10px;
+}
+.mobileHud .gear svg {
+  position: absolute;
+  top: 9%;
+  left: 23%;
+  width: 48%;
+  height: 51%;
+  stroke-width: 2.2;
+}
+.mobileHud .gear.spent {
+  opacity: 0.57;
+}
+.mobileHud .gear.nextOut {
+  border-bottom: 3px solid #69ecd5;
+}
+.mobileHud .supports .gear:not(.spent, .active) {
+  color: #98ffef;
+  border-color: #78ecd4;
+  background: #123736e0;
+}
+.mobileHud .supports:empty {
+  display: none;
+}
+.mobileHud .gear.spent b {
+  color: #ffb664;
+}
+.mobileHud .emptySlot {
+  border: 1px dashed #f4e8ce82;
+  background: #121c218c;
+  color: #f4e8cead;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.mobileHud .emptySlot svg {
+  width: 16px;
+  height: 16px;
+}
+.mobileHud .weapon {
+  width: clamp(96px, 15vw, 150px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  overflow: hidden;
+  padding-left: 8px;
+  border-left: 3px solid var(--ember);
+}
+.mobileHud .weapon span,
+.mobileHud .weapon strong {
+  display: block;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.mobileHud .weapon strong {
+  font-size: 16px;
+  line-height: 1.1;
+}
+.mobileHud .weapon.emptyMag strong {
+  color: #ffad54;
+}
+.mobileHud .weapon canvas {
+  position: absolute;
+  width: 39%;
+  height: auto;
+  bottom: 14%;
+  right: 1%;
+  filter: brightness(3.6) grayscale(1);
+}
+.mobileHud .weapon svg {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 14px;
+  height: 14px;
+  color: #ffb876;
+}
+.mobileHud .context {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 24%;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mobileHud .interact {
+  min-height: 42px;
+  gap: 6px;
+  background: #172a30cf;
+  color: #fff4d6;
+  padding: 4px 10px;
+  border-radius: 5px;
+  border-color: #ffe099ac;
+}
+.mobileHud .interact svg {
+  width: 20px;
+  height: 20px;
+}
+.mobileHud .mapButton {
+  position: absolute;
+  top: 13px;
+  right: 14px;
+  width: min(172px, 21.3vw, 24.6vh);
+  height: min(172px, 21.3vw, 24.6vh);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.mobileHud.dockHud .mapButton {
+  width: min(222px, 26vw, 32.5vh);
+  height: min(148px, 17.33vw, 21.67vh);
+}
+.mobileHud .mapButton svg {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  background: #12222dd1;
+  padding: 4px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #fff5;
+  border-radius: 4px;
+}
+.mobileHud .jump,
+.mobileHud.air .mapButton {
+  position: absolute;
+  top: auto;
+  bottom: 8%;
+  right: 50%;
+  transform: translateX(50%);
+  height: 48px;
+  width: auto;
+  min-width: 116px;
+  padding: 9px 16px;
+  background: var(--ember);
+  color: #15242c;
+  font-size: 16px;
+  border: none;
+  border-radius: 5px;
+  text-transform: uppercase;
+}
+.mobileHud.drop .jump {
+  right: 6%;
+  transform: none;
+}
+.mobileHud.air .mapButton:after {
+  content: 'Volver';
+}
+.mobileHud.air .mapButton svg {
+  display: none;
+}
+.mobileHud.air :is([data-unit], .quick, .context) {
+  display: none;
+}
+.mobileHud.air.drop .move {
+  display: block;
+}
+.mobileHud.driving :is(.supports, .gear, [data-unit]:not(.move)) {
+  display: none;
+}
+.mobileHud.driving .weapon {
+  pointer-events: none;
+}
+.mobileHud.driving .weapon svg {
+  display: none;
+}
+@media (pointer: coarse) {
+  #game:not(.tactical) #pause {
+    left: clamp(168px, 27vw, 264px);
+    right: auto;
+    top: 14px;
+    bottom: auto;
+    transform: none;
+    width: 36px;
+  }
+}
+@media (orientation: portrait) {
+  .mobileHud {
+    --unit: clamp(45px, 12vw, 60px);
+  }
+  .mobileHud .pad {
+    --x: 18%;
+    --y: 73%;
+  }
+  .mobileHud .mainFire {
+    --x: 84%;
+    --y: 71%;
+  }
+  .mobileHud .altFire {
+    --x: 14%;
+    --y: 55%;
+  }
+  .mobileHud .med {
+    --x: 36%;
+    --y: 77%;
+  }
+  .mobileHud .aimButton {
+    --x: 87%;
+    --y: 55%;
+  }
+  .mobileHud .reload {
+    --x: 70%;
+    --y: 61%;
+  }
+  .mobileHud .slide {
+    --x: 65%;
+    --y: 77%;
+  }
+  .mobileHud .gear,
+  .mobileHud .emptySlot,
+  .mobileHud .weapon {
+    height: clamp(40px, 7vh, 52px);
+  }
+  .mobileHud .gear,
+  .mobileHud .emptySlot {
+    width: clamp(44px, 12vw, 56px);
+  }
+  .mobileHud .weapon {
+    width: 116px;
+  }
+  .mobileHud .context {
+    top: 30%;
+    width: 92%;
+  }
+}
+@media (orientation: landscape) and (max-width: 705px) {
+  .mobileHud .weapon canvas {
+    display: none;
+  }
+  .mobileHud .med {
+    --x: 23%;
+    --y: 88%;
+  }
+  .mobileHud .slide {
+    --x: 77%;
+    --y: 86%;
+  }
+  .mobileHud .altFire {
+    --x: 29%;
+    --y: 49%;
+  }
+  .mobileHud .aimButton {
+    --y: 46%;
+  }
+  .mobileHud .reload {
+    --x: 77%;
+  }
+  .mobileHud .context {
+    top: 27%;
+  }
+}
+@media (max-height: 390px) {
+  .mobileHud .quick {
+    gap: 3px;
+    bottom: 5px;
+  }
+  .mobileHud .gear,
+  .mobileHud .emptySlot,
+  .mobileHud .weapon {
+    height: 40px;
+  }
+  .mobileHud .interact {
+    min-height: 38px;
+  }
+}
+.touchOptions {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.touchOptions summary {
+  cursor: pointer;
+  color: #ffab65;
+  text-transform: uppercase;
+  font: 700 18px var(--cond);
+}
+.touchOptions #layout {
+  margin-top: 12px;
+  width: 100%;
+}
+#panel.editing[open] {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+  border: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(#0c20284d, #081518c4),
+    repeating-linear-gradient(90deg, #ffffff0c 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(0deg, #ffffff0c 0 1px, transparent 1px 36px), #13232b;
+}
+#panel.editing > :not(.preview) {
+  display: none;
+}
+.mobileHud.preview {
+  pointer-events: auto;
+}
+.mobileHud.preview [data-unit] {
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+}
+.layoutNote {
+  pointer-events: none;
+  position: absolute;
+  top: 22%;
+  width: 100%;
+  text-align: center;
+  color: #e8f0dc;
+  font: 700 clamp(14px, 2.6vw, 22px) var(--cond);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.layoutMenu {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  position: absolute;
+  top: 4%;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.layoutMenu button {
+  background: #1b303a;
+  min-height: 39px;
+  font-size: 16px;
+  padding: 6px 13px;
+  border-radius: 4px;
+}
+.layoutMenu button:last-child {
+  background: var(--ember);
+  color: #101d23;
+}

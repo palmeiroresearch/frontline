@@ -78,7 +78,7 @@ export function hud(
         mono,
       )
     }
-    if (m.leader && !small)
+    if (m.leader && !small && !touch)
       label(
         g,
         'LÍDER   ' + m.leader.name.toUpperCase() + '  /  ' + m.leader.kills,
@@ -96,7 +96,7 @@ export function hud(
       g,
       'OBJETIVO   ' + m.mission.target.name + ' · ' + timer(m.mission.left),
       19,
-      134,
+      touch ? 217 : 134,
       15,
       '#ffdb79',
       'left',
@@ -155,50 +155,57 @@ export function hud(
   label(g, (touch ? '' : '[H]  ') + 'BOTIQUÍN ×' + a.med, 28, top + 54, 13, '#dee6da', 'left')
   if (!small)
     label(g, 'PLACAS ' + plateCount(a.armor) + '/3', bar + 28, top + 54, 13, '#97d7ff', 'right')
-  const x = w - (small ? 202 : 259),
-    ay = touch ? s + 43 : h - 102
-  rect(g, ink, x, ay, w - x - 16, 86)
-  label(
-    g,
-    a.car ? (a.car.boat ? 'LANCHA' : 'TODOTERRENO') : guns[gun.id].name.toUpperCase(),
-    x + 13,
-    ay + 16,
-    17,
-    orange,
-    'left',
-  )
-  label(g, String(a.car ? Math.ceil(a.car.hp) : gun.ammo), x + 13, ay + 46, 29, '#fff9e8', 'left', stamp)
-  if (!a.car) {
-    label(g, '/ ' + gun.stock, x + 51, ay + 51, 16, '#e1e4d9', 'left')
-    g.save()
-    g.globalAlpha = 0.88
-    g.filter = 'brightness(2.3)'
-    g.drawImage(weapons[gun.id], w - (small ? 101 : 158), ay + 13, small ? 79 : 133, 43)
-    g.restore()
-  }
-  const other = a.guns[1 - a.slot]
-  label(
-    g,
-    a.car
-      ? touch
-        ? 'SALIR'
-        : '[V] SALIR'
-      : gun.reload
-        ? 'RECARGANDO…'
-        : !gun.ammo
-          ? 'SIN MUNICIÓN'
-          : other
-            ? (touch ? '' : '[Q]  ') + guns[other.id].name.toUpperCase()
-            : touch
-              ? 'BUSCAR ARMA'
+  if (!touch) {
+    const x = w - (small ? 202 : 259),
+      ay = h - 102
+    rect(g, ink, x, ay, w - x - 16, 86)
+    label(
+      g,
+      a.car ? (a.car.boat ? 'LANCHA' : 'TODOTERRENO') : guns[gun.id].name.toUpperCase(),
+      x + 13,
+      ay + 16,
+      17,
+      orange,
+      'left',
+    )
+    label(
+      g,
+      String(a.car ? Math.ceil(a.car.hp) : gun.ammo),
+      x + 13,
+      ay + 46,
+      29,
+      '#fff9e8',
+      'left',
+      stamp,
+    )
+    if (!a.car) {
+      label(g, '/ ' + gun.stock, x + 51, ay + 51, 16, '#e1e4d9', 'left')
+      g.save()
+      g.globalAlpha = 0.88
+      g.filter = 'brightness(2.3)'
+      g.drawImage(weapons[gun.id], w - (small ? 101 : 158), ay + 13, small ? 79 : 133, 43)
+      g.restore()
+    }
+    const other = a.guns[1 - a.slot]
+    label(
+      g,
+      a.car
+        ? '[V] SALIR'
+        : gun.reload
+          ? 'RECARGANDO…'
+          : !gun.ammo
+            ? 'SIN MUNICIÓN'
+            : other
+              ? '[Q]  ' + guns[other.id].name.toUpperCase()
               : '[E]  BUSCAR ARMA',
-    x + 13,
-    ay + 72,
-    13,
-    '#d5dddd',
-    'left',
-  )
-  if (gun.reload) rect(g, orange, x, ay + 83, (w - x - 16) * (1 - gun.reload / guns[gun.id].reload), 3)
+      x + 13,
+      ay + 72,
+      13,
+      '#d5dddd',
+      'left',
+    )
+    if (gun.reload) rect(g, orange, x, ay + 83, (w - x - 16) * (1 - gun.reload / guns[gun.id].reload), 3)
+  }
   if (!small && !touch) {
     const slots = equipped(m)
     const d = Math.min(74, (w - 536) / slots.length)
@@ -262,7 +269,7 @@ export function hud(
   }
   if (a.hp && a.safeUntil > m.time && !m.training) {
     const x = small ? 16 : 26,
-      y = m.dom && touch ? 182 : small ? 96 : 99
+      y = touch ? 182 : small ? 96 : 99
     rect(g, ink, x, y, 162, 23)
     label(
       g,
@@ -290,13 +297,19 @@ export function hud(
               ? m.message
               : '')
   if (hint) {
-    const y = small ? h * 0.69 : h * 0.68
+    const y = touch ? Math.min(h * 0.655, h - 117) : small ? h * 0.69 : h * 0.68
     rect(g, ink, mid - 145, y - 16, 290, 32)
-    label(g, touch ? hint.replace(/\[[A-Z]\] /g, '').replace('CLIC', 'DESLIZA') : hint, mid, y, 16)
+    const message = touch
+      ? hint
+          .replace(/\[[A-Z]\] ?/g, '')
+          .replace('CLIC', 'LANZAR')
+          .replace('   GIRAR', '')
+      : hint
+    label(g, message, mid, y, message.length > 34 ? 12 : 16)
   }
   if (!m.dom && !m.training && z.outside(a))
     label(g, '¡FUERA DE LA ZONA!', mid, 100, 23, '#ff8752', 'center', '700 "Barlow Condensed"', 4)
-  if (!touch || m.selected >= 0) {
+  if (!a.car) {
     const { x, y } = pointer
     for (let i = 0; i < 4; i++) {
       place(g, xy(x, y), (i * Math.PI) / 2)

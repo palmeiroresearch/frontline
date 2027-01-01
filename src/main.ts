@@ -157,7 +157,7 @@ function enter(session: Match, client?: Connection) {
   audio.scene('match')
   el('lobby').hidden = true
   el('game').hidden = false
-  controls.update(match.player.flight, false, false)
+  controls.update(match, false)
   el('game').classList.remove('extracting')
   el('skip').hidden = true
   ;(document.activeElement as HTMLElement)?.blur()
@@ -239,7 +239,7 @@ function loop(now: number) {
         controls.clear()
         view.recenter()
       }
-      controls.update(m.player.flight, map, !!m.player.car)
+      controls.update(m, map)
       view.draw(controls.pointer, map, controls.input.ads, controls.touch, dt, Math.round(fps))
     }
     if (!board.hidden && m.dom && now >= boardUpdate) {

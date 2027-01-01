@@ -5,7 +5,7 @@ import { gear, guns, curtainId } from './rules'
 
 export const supportIds = [3, 7, 4, 5, 6]
 export const thresholds = [3, 4, 5, 8, 12]
-export const shortNames = ['FRAG', 'FLASH', 'HUMO', 'UAV', 'MORT.', 'AIRE', 'ENJ.', 'VELO']
+export const shortNames = ['FRAG', 'FLASH', 'HUMO', 'UAV', 'MORT.', 'AIRE', 'ENJ.', 'CORT.']
 export const defaultKit = () => ({ primary: 1, supports: [3, 4, 5, 6] })
 export type Kit = ReturnType<typeof defaultKit>
 export function validKit(data: unknown): data is Kit {

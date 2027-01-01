@@ -652,59 +652,6 @@ kbd {
     display: none;
   }
 }
-#touch .pad {
-  pointer-events: none;
-  position: absolute;
-  bottom: 16%;
-  border: 2px solid #fffa;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  width: min(21vw, 105px);
-  aspect-ratio: 1;
-  background: #0b151952;
-  color: #fff9;
-  font: 600 13px var(--cond);
-  text-transform: uppercase;
-}
-.pad.move {
-  left: 6%;
-}
-.pad.aim {
-  right: 6%;
-}
-#touch.air .pad {
-  display: none;
-}
-.touchRow {
-  position: absolute;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  bottom: 5px;
-  left: 1%;
-  right: 1%;
-  gap: 2px;
-  pointer-events: none;
-}
-.touchRow button {
-  pointer-events: auto;
-  background: #0c161cc9;
-  border: 1px solid #ffffff54;
-  padding: 7px 6px;
-  font-size: 13px;
-  letter-spacing: 0;
-  border-radius: 4px;
-}
-.air .touchRow {
-  bottom: 8%;
-}
-.air .touchRow button {
-  font-size: 18px;
-  background: var(--ember);
-  color: #121e20;
-  padding: 12px;
-}
 @media (min-width: 670px) {
   .cards.weapons {
     grid-template-columns: repeat(3, 1fr);
@@ -713,17 +660,6 @@ kbd {
     height: 58px;
   }
 }
-@media (max-height: 560px) {
-  #touch .pad {
-    bottom: 18%;
-    width: 78px;
-  }
-  .touchRow button {
-    font-size: 12px;
-    padding: 6px 5px;
-  }
-}
-
 @media (pointer: coarse) and (orientation: landscape) {
   #pause {
     inset: 14px auto auto 50%;
@@ -870,38 +806,6 @@ kbd {
   #live {
     font-size: 10px;
   }
-}
-#touch.air.drop .move {
-  display: grid;
-}
-#touch .pad.held {
-  left: var(--px);
-  top: var(--py);
-  right: auto;
-  bottom: auto;
-  transform: translate(-50%, -50%);
-  border-color: #fbe7beac;
-  color: transparent;
-  background: #0b15196b;
-}
-#touch .pad.held::after {
-  content: '';
-  position: absolute;
-  width: 39%;
-  aspect-ratio: 1;
-  background: #ffeccbaf;
-  border-radius: 50%;
-  box-shadow: 0 2px 6px #101a20a8;
-  transform: translate(var(--dx), var(--dy));
-}
-#touch.air.drop .touchRow {
-  bottom: 9%;
-  justify-content: flex-end;
-  right: 6%;
-}
-#touch.air.drop button {
-  font-size: 16px;
-  min-height: 46px;
 }
 #field,
 #touch button {
@@ -1061,9 +965,6 @@ kbd {
   color: #fff1ce;
   transform: skew(-9deg);
   text-shadow: 2px 3px #15242c;
-}
-#game.tactical #touch :is([data-key='KeyV'], [data-key='KeyE']) {
-  display: none;
 }
 #standings {
   position: absolute;

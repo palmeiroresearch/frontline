@@ -1,3 +1,4 @@
+import { editLayout, touchDefaults } from './mobile'
 import { editor } from './kit'
 import { validKit, defaultKit } from '../game/support'
 import { plateCount } from '../game/armor'
@@ -27,6 +28,7 @@ export const el = (id: string) => document.getElementById(id)!
 export const panel = el('panel') as HTMLDialogElement
 const base = {
   ...defaults,
+  ...touchDefaults,
   teamSize: 6,
   kit: defaultKit(),
   scoreLimit: 150,
@@ -65,7 +67,7 @@ const royaleStats = load('stats', clean),
 
 const button = (id: string, txt: string, css = 'secondary') =>
   '<button class="' + css + '" id="' + id + '">' + txt + '</button>'
-const range = (id: string, name: string, v: number) =>
+const range = (id: string, name: string, v: number, min = 0, max = 100) =>
   '<label>' +
   name +
   ' <output id="' +
@@ -74,7 +76,11 @@ const range = (id: string, name: string, v: number) =>
   v +
   '%</output><input aria-label="' +
   name +
-  '" type="range" id="' +
+  '" type="range" min="' +
+  min +
+  '" max="' +
+  max +
+  '" id="' +
   id +
   '" value="' +
   v +
@@ -287,7 +293,18 @@ function configure() {
 function settings(ret = close) {
   show(
     'Ajustes',
-    toggle('audio', 'Activar sonido', prefs.sound) +
+    '<details class="touchOptions" ' +
+      (matchMedia('(pointer:coarse)').matches ? 'open' : '') +
+      '><summary>Controles táctiles</summary>' +
+      button('layout', 'Distribución de botones') +
+      range('sensitivity', 'Sensibilidad de puntería', prefs.sensitivity, 50, 160) +
+      range('touchScale', 'Tamaño de botones', prefs.touchScale, 80, 130) +
+      range('opacity', 'Opacidad', prefs.opacity, 35, 100) +
+      toggle('fixedStick', 'Palanca fija', prefs.fixedStick) +
+      toggle('secondTrigger', 'Disparo izquierdo', prefs.secondTrigger) +
+      toggle('dragFire', 'Disparar al arrastrar para apuntar', prefs.dragFire) +
+      '</details>' +
+      toggle('audio', 'Activar sonido', prefs.sound) +
       range('volume', 'Volumen general', prefs.volume) +
       range('music', 'Música del menú', prefs.music) +
       range('buttons', 'Botones', prefs.buttons) +
@@ -317,12 +334,41 @@ function settings(ret = close) {
     ret,
   )
   if (import.meta.env.MODE === 'lite') el('music').closest('label')?.setAttribute('hidden', '')
+  el('layout').onclick = () => {
+    const cancel = () => {
+      dispose()
+      settings(ret)
+    }
+    show('Distribución', '<div id="touchPreview"></div>', cancel, true, '', false)
+    panel.classList.add('editing')
+    const dispose = editLayout(
+      el('touchPreview'),
+      prefs,
+      (next) => {
+        Object.assign(prefs, next)
+        refresh()
+        cancel()
+      },
+      cancel,
+    )
+  }
   panel.oninput = (event) => {
-    for (const k of ['volume', 'music', 'buttons', 'combat', 'steps', 'engine'] as const) {
+    for (const k of [
+      'volume',
+      'music',
+      'buttons',
+      'combat',
+      'steps',
+      'engine',
+      'sensitivity',
+      'touchScale',
+      'opacity',
+    ] as const) {
       prefs[k] = +input(k).value
       el(k + 'Out').textContent = prefs[k] + '%'
     }
     if (event.target === input('music')) prefs.musicOn = prefs.music > 0
+    for (const k of ['dragFire', 'fixedStick', 'secondTrigger'] as const) prefs[k] = input(k).checked
     prefs.sound = input('audio').checked
     prefs.detail = +input('detail').value
     prefs.weather = input('weather').value
@@ -370,7 +416,7 @@ function controls(ret = close) {
     'Controles',
     '<div class="grid">' +
       keys.map(([key, txt]) => '<div class="control">' + txt + '<kbd>' + key + '</kbd></div>').join('') +
-      '</div><p>Dirige la caída con WASD o con el pulgar izquierdo. Puedes abrir el paracaídas antes de los 245 m. Al aterrizar tienes 3 s de protección contra rivales. Atacar la cancela.</p><p>Mantén el clic derecho para afinar y dispara con el izquierdo. En pantalla táctil, arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. La primera caja te equipa un arma. Pasa sobre los suministros para recogerlos. Empiezas con una de tres placas. El círculo blanco anuncia la próxima zona segura.</p>',
+      '</div><p>Dirige la caída con WASD o con el pulgar izquierdo. Puedes abrir el paracaídas antes de los 245 m. Al aterrizar tienes 3 s de protección contra rivales. Atacar la cancela.</p><p>Mantén el clic derecho para afinar y dispara con el izquierdo. En móvil, mueve la palanca izquierda y arrastra el dedo por la mitad derecha para apuntar. Mantén el botón naranja para disparar y arrástralo para corregir la mira. Toca el mapa para ampliarlo. En Ajustes puedes recolocar los botones. La primera caja te equipa un arma. Pasa sobre los suministros para recogerlos. Empiezas con una de tres placas. El círculo blanco anuncia la próxima zona segura.</p>',
     ret,
     true,
   )
