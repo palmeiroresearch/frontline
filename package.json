@@ -1,6 +1,6 @@
 {
   "name": "frontline",
-  "version": "7.7.0",
+  "version": "7.8.0",
   "description": "Frontline • Battle Royale y Dominación para navegador",
   "private": true,
   "type": "module",
@@ -21,7 +21,8 @@
     "test:teams": "tsx test/teams.mjs",
     "test:redeploy": "node test/redeploy.mjs",
     "bench:domination": "tsx test/balance.ts",
-    "test:admin": "node test/admin.mjs"
+    "test:admin": "node test/admin.mjs",
+    "test:island": "node test/island.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "^6.0.2",

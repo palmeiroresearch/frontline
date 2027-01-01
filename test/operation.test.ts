@@ -42,13 +42,14 @@ test('La tienda permite avanzar el reloj, recibir daño y terminar la partida', 
 function setup() {
   const m = new Match({ ...defaults, flight: false, count: 4 }, 612)
   const [p, a, b, c] = m.actors
-  Object.assign(p, xy(2090, 2000))
-  Object.assign(a, xy(2090, 2090))
-  Object.assign(b, xy(2090, 2250))
-  Object.assign(c, center(m.map.houses.find((h) => h.x === 1810 && h.y === 1950)!))
+  Object.assign(p, xy(4024, 3830))
+  Object.assign(a, xy(4024, 3920))
+  Object.assign(b, xy(4024, 4080))
+  Object.assign(c, center(m.map.houses.find((h) => h.x === 3752 && h.y === 3900)!))
+  a.armor = b.armor = 0 // Aísla el reparto de daño sin equipo defensivo.
   m.selected = 6
   p.inventory[6] = 1
-  launch(m, xy(2090, 2120))
+  launch(m, xy(4024, 3950))
   return { m, p, a, b, c }
 }
 function advance(m: Match, seconds: number) {
@@ -77,7 +78,7 @@ test('El humo y la retirada antes del impacto permiten eludir al enjambre', () =
   advance(m, 1.45)
   const tracked = m.strikes[0].flight!.dives[0].mark
   const other = tracked === a ? b : a
-  Object.assign(tracked, xy(2090, 2600))
+  Object.assign(tracked, xy(4024, 4490))
   m.player.inventory[2] = 1
   m.selected = 2
   launch(m, other)
@@ -87,7 +88,7 @@ test('El humo y la retirada antes del impacto permiten eludir al enjambre', () =
 test('El entrenamiento permite ver doce ataques sin alterar las estadísticas', () => {
   const m = new Match({ ...defaults, flight: false, count: 1 }, 80)
   m.selected = 6
-  launch(m, xy(2090, 2220))
+  launch(m, xy(4024, 4050))
   advance(m, 9)
   assert.equal(m.events.filter((e) => e.kind === 'droneHit').length, 12)
   assert.equal(m.player.kills, 0)

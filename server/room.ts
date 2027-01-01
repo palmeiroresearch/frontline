@@ -19,6 +19,7 @@ type Client = {
   input: InputBuffer
   deadline: number
   done: boolean
+  known: Set<number>
 }
 export function send(ws: WebSocket | undefined, data: unknown) {
   if (!ws || ws.readyState !== 1) return
@@ -167,8 +168,6 @@ export class Room {
   private round = ''
   private events: Event[] = []
   private tickNumber = 0
-  private known = 0
-  private used = new Set<number>()
   constructor(
     private config: Config,
     private ledger: Ledger,
@@ -226,6 +225,7 @@ export class Room {
       input: new InputBuffer(),
       deadline: 0,
       done: false,
+      known: new Set(),
     })
     this.notify(now)
   }
@@ -251,7 +251,8 @@ export class Room {
   private sync(cl: Client, id: number) {
     const m = this.match!
     send(cl.socket, { type: 'start', options: m.options, flight: m.flight, id })
-    send(cl.socket, { type: 'items', from: 0, items: items(m), used: [] })
+    cl.known.clear()
+    send(cl.socket, items(m, id, cl.known))
     send(cl.socket, snapshot(m, id, [], 0))
   }
   private start() {
@@ -280,23 +281,8 @@ export class Room {
       n,
       true,
     ))
-    this.used.clear()
-    this.known = m.loot.length
     this.clients.forEach((cl, id) => (m.actors[id].name = cl.name))
     this.clients.forEach((cl, id) => this.sync(cl, id))
-  }
-  private loot(m: Match) {
-    const used: number[] = []
-    m.loot.forEach((o, i) => {
-      if (o.used && !this.used.has(i)) {
-        used.push(i)
-        this.used.add(i)
-      }
-    })
-    if (!used.length && this.known === m.loot.length) return
-    const msg = { type: 'items', from: this.known, items: items(m, this.known), used }
-    this.known = m.loot.length
-    for (const cl of this.clients) if (!cl.done) send(cl.socket, msg)
   }
   step(now: number) {
     if (!this.match) {
@@ -329,7 +315,6 @@ export class Room {
     m.tick(inputs)
     this.events.push(...m.events)
     if (++this.tickNumber % (60 / this.config.snapshotHz) !== 0 && !m.finished) return
-    this.loot(m)
     this.clients.forEach((cl, id) => {
       if (cl.done) return
       if (m.finished || (m.dom ? m.actors[id].left : !m.actors[id].hp)) {
@@ -337,6 +322,10 @@ export class Room {
         this.ledger.record(this.round, cl.key, m, id)
       }
       if (cl.socket && (cl.done || cl.socket.bufferedAmount < 131072)) {
+        if (!m.dom) {
+          const delta = items(m, id, cl.known)
+          if (delta.added.length || delta.removed.length) send(cl.socket, delta)
+        }
         send(
           cl.socket,
           snapshot(m, id, this.events, cl.input.seq, cl.done || this.tickNumber % 30 === 0),

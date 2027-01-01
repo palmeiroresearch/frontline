@@ -1,4 +1,4 @@
-# Frontline 7.7 · Isla Bruma y Dársena 09
+# Frontline 7.8 · Isla Bruma y Dársena 09
 
 Juego de acción cenital para navegador. En **Battle Royale** gana el último superviviente de Isla Bruma. En **Frente táctico** tienes Dominación, donde dos equipos luchan por mantener los tres puntos de Dársena 09.
 
@@ -22,7 +22,7 @@ Dársena 09 mide ahora 2304 × 1536, un 71 % más de superficie. Los puntos A y 
 
 **Al morir tienes cinco segundos para elegir sector.** Toca el mapa o los botones. Con teclado usa **1** para Almacenes (A), **2** para Grúas (B), **3** para Talleres (C), **4** para tu base y **0** para volver al modo automático. Si no eliges nada, el juego busca una posición por ti. La cruz indica dónde caíste y los puntos de color muestran a tus compañeros.
 
-Solo puedes elegir banderas aliadas sin disputa ni intento de neutralización. Si cambia el control o la zona se vuelve peligrosa, puedes aparecer en otra bandera o en la base. Vuelves con fusil, pistola, blindaje y equipo. Los 2,25 s de protección terminan al atacar o entrar en un objetivo. El fuego aliado está desactivado. Una muerte reinicia tu racha.
+Solo puedes elegir banderas aliadas sin disputa ni intento de neutralización. Si cambia el control o la zona se vuelve peligrosa, puedes aparecer en otra bandera o en la base. Vuelves con fusil, pistola, una placa y equipo. Los 2,25 s de protección terminan al atacar o entrar en un objetivo. El fuego aliado está desactivado. Una muerte reinicia tu racha.
 
 ![Mapa táctico de Dársena 09 con Almacenes seleccionado](docs/redespliegue.jpg)
 
@@ -36,17 +36,27 @@ Pulsa la tarjeta **Isla Bruma** para elegir entre entrenamiento y partidas de 2,
 
 En entrenamiento empiezas con 25 000 créditos y todos los apoyos. Desactiva el avión para aparecer cerca de la estación de Ciudadela. Explora sin límite de tiempo y usa el menú de partida para volver al menú.
 
+La isla mide 8192 × 8192 unidades de juego y tiene 20 distritos conectados por carreteras de 120 unidades de ancho y cinco puentes. Desde Ciudadela, ve al oeste hacia la terminal T1, al suroeste para entrar en el hospital o al sureste, cruzando el Río Azul, para llegar al estadio. Pulsa **M** o toca el minimapa para orientarte.
+
+![Mapa de Isla Bruma y sus veinte distritos](docs/bruma.jpg)
+
+- **Aeródromo**. La pista 18/36 mide 3264 × 272 unidades. La terminal tiene dos alas con cuatro salas cada una, controles de seguridad y seis cofres. Puedes cruzarla por los laterales para evitar exponerte en el vestíbulo.
+- **Hospital**. El corredor de admisión divide las ocho habitaciones. Usa los pasos entre habitaciones contiguas para flanquear al rival. Hay un cofre en cada una.
+- **Estadio**. El campo queda expuesto al fuego cruzado. Las gradas protegen las rutas laterales. Los cuatro vestuarios comunican con el anillo por dos salidas cada uno.
+
+[Terminal](docs/terminal.jpg) · [Hospital](docs/hospital.jpg) · [Estadio](docs/estadio.jpg)
+
 ### Partidas privadas
 
 El [servidor dedicado](docs/servidor.md) usa Node.js 24, WebSocket y SQLite. Incluye el mismo motor de partida que el juego individual. El anfitrión elige el cupo, el mínimo de personas, el relleno con bots, la dificultad, el vuelo, el ritmo y la espera para reconectar.
 
-En la versión 7.7 puedes configurar el servidor desde el navegador del anfitrión. Escribe `panel` en la terminal para ver el enlace privado. En **Sala** puedes esperar a tus amigos, iniciar una ronda, controlar el acceso, enviar avisos y ver el marcador en directo. **Configuración** incluye perfiles rápidos para ambos modos y guarda cambios para la siguiente ronda. **Consola** admite las órdenes de sala de la terminal. Comparte con los jugadores solo el enlace de juego que termina en `/#sala`.
+Puedes configurar el servidor desde el navegador del anfitrión. Escribe `panel` en la terminal para ver el enlace privado. En **Sala** puedes esperar a tus amigos, iniciar una ronda, controlar el acceso, enviar avisos y ver el marcador en directo. **Configuración** incluye perfiles rápidos para ambos modos y guarda cambios para la siguiente ronda. **Consola** admite las órdenes de sala de la terminal. Comparte con los jugadores solo el enlace de juego que termina en `/#sala`.
 
 ![Panel local de Frontline con tres participantes en Dominación](docs/servidor.jpg)
 
 Para una prueba en el mismo equipo ejecuta `npm ci`, `npm run build` y `npm run server`. Entra en [la sala](http://127.0.0.1:3030/#sala) desde dos perfiles de navegador. El archivo `server/config.json` escucha solo en el equipo local por defecto. La guía explica cómo alojar una sala para amigos y generar el paquete para Windows, macOS y Linux.
 
-El servidor valida las órdenes y calcula los resultados. El menú **Estadísticas** muestra las partidas locales y permite consultar por separado el historial de cada servidor. El entrenamiento queda excluido. No existe todavía clasificación por habilidad.
+Actualiza cliente y servidor juntos a 7.8 (protocolo 4). El servidor valida las órdenes y calcula los resultados. El menú **Estadísticas** muestra las partidas locales y permite consultar por separado el historial de cada servidor. El entrenamiento queda excluido. No existe todavía clasificación por habilidad.
 
 ### Elegir dónde aterrizar
 
@@ -116,11 +126,14 @@ Para generar el **HTML portátil** ejecuta `npm run build`. Los archivos autóno
 
 En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. Los dos controles aparecen donde apoyas cada dedo. Puedes mantener el movimiento mientras recargas o cambias de arma con los botones inferiores. La partida sigue en marcha mientras abres la tienda, el mapa o cualquier menú. Busca cobertura antes de comprar. Los paneles muestran la vida, el blindaje y el reloj.
 
-![Ruta de vuelo, doce distritos y zona de cierre](docs/despliegue.jpg)
+![Ruta de vuelo, veinte distritos y zona de cierre](docs/despliegue.jpg)
 
 ### Combate y recursos
 
-- La primera caja equipa un arma principal. Las siguientes dejan armas que puedes recoger con E. Munición, dinero, placas y botiquines se recogen al pasar cerca.
+- Hay 110 cofres en interiores y 40 en puntos de interés al aire libre. Queda un suministro suelto por distrito. La primera caja equipa un arma principal. Las siguientes dejan armas que puedes recoger con E. Los suministros se recogen al pasar cerca una vez que han caído.
+- Un cofre normal contiene 500 créditos y suministros variables. Uno de élite garantiza 1250 créditos, un botiquín y una placa además del arma. El blindaje tiene tres segmentos y absorbe el 62 % del daño hasta agotarse. Aterrizas con un segmento. Una placa suma un tercio del máximo de 100. Si ya estás al máximo, las placas quedan en el suelo.
+- Cada rival abatido en Battle Royale tiene un 45 % de probabilidad de dejar una placa. También puedes comprar una por 250 créditos. Los bots buscan armas, botiquines y placas. Dominación conserva su equipo de reaparición sin botín en el suelo.
+- Los casquillos, las chispas de impacto, los destellos de las cajas y los fragmentos de placa se ajustan a la calidad gráfica. La opción de reducir movimiento del sistema limita la cantidad y el brillo de las partículas.
 - Las ventanas permiten el paso de balas. Los muros y las puertas cerradas protegen del fuego. El humo oculta a los combatientes.
 - Los contratos indican un área de búsqueda que se actualiza cada ocho segundos. El mapa señala las tiendas en verde y los contratos en amarillo.
 - Las bajas otorgan créditos. Las rachas de 3, 5, 8 y 12 bajas desbloquean apoyos. El siguiente círculo blanco permite preparar la retirada antes de que se cierre el perímetro azul.
@@ -137,6 +150,9 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 | `src/game/descent.ts`, `src/view/descent.ts` | Trayectorias, paracaídas, aproximación y protección al aterrizar |
 | `src/game/rules.ts` | Cupos, dificultad, armas, equipamiento y precios |
 | `src/game/island.ts`, `zone.ts` | Distritos, colisiones, navegación y zona segura |
+| `src/game/landmarks.ts`, `src/view/landmarks.ts` | Geometría y dibujo de la terminal, el hospital y el estadio |
+| `src/game/armor.ts`, `src/game/loot.ts` | Blindaje y reparto de suministros |
+| `src/view/particles.ts` | Efectos de combate e interacción con memoria reutilizable |
 | `src/game/domination.ts`, `src/game/dock.ts` | Captura, puntos, reaparición, reglas de equipo y geometría del puerto |
 | `src/game/deployment.ts`, `src/ui/redeploy.ts` | Selección de sector, riesgo de cada posición y pantalla de redespliegue |
 | `src/view/dock.ts`, `src/view/port.ts`, `src/ui/scoreboard.ts` | Muelle, radar, objetivos y clasificación de partida |
@@ -171,6 +187,7 @@ npm run test:domination
 npm run test:redeploy
 npm run test:controls
 npm run test:browser
+npm run test:island
 npm run test:pwa
 ```
 

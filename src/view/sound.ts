@@ -329,7 +329,7 @@ class Sound {
     const a = this.ac,
       p = m.player
     for (const e of m.events) {
-      if (e.kind === 'spark') continue
+      if (e.kind === 'spark' || e.kind === 'plate' || e.kind === 'crate') continue
       const engine = e.kind === 'track',
         d = dist(e, p)
       const range =

@@ -1,3 +1,4 @@
+import { plate } from './armor'
 import { dist, dist2, xy, angle, offset, TAU } from '../core/math'
 import { at, bases, dock, radius, sectors } from './dock'
 import type { Match } from './match'
@@ -57,7 +58,7 @@ export function deploy(m: Match, a: Actor) {
     objective: -1,
     orderUntil: 0,
     hp: 100,
-    armor: 25,
+    armor: plate,
     med: 1,
     angle: a.team === 1 ? 0 : Math.PI,
     flight: 'ground',

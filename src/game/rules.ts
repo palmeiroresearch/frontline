@@ -123,7 +123,7 @@ export const gear = [
 ]
 export const store = [
   ...gear.map((g, i) => ({ label: g.name, cost: g.price, id: i })),
-  { label: 'Blindaje completo', cost: 750, id: 7 },
+  { label: 'Placa de blindaje', cost: 250, id: 7 },
   { label: 'Munición', cost: 400, id: 8 },
   { label: 'Dos botiquines', cost: 500, id: 9 },
   ...guns.slice(1).map((w, i) => ({ label: w.name, cost: w.price, id: i + 10 })),

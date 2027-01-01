@@ -27,11 +27,13 @@ try {
     })
     p.setDefaultTimeout(20000)
     p.on('pageerror', (e) => errors.push(e.message))
-    const frames = []
+    const frames = [],
+      loot = []
     p.on('websocket', (ws) =>
       ws.on('framereceived', (e) => {
         const m = JSON.parse(e.payload)
         if (m.type === 'frame') frames.push(m)
+        if (m.type === 'items') loot.push(m)
       }),
     )
     await p.goto('http://127.0.0.1:' + listener.address().port)
@@ -43,7 +45,7 @@ try {
     await capture(p, touch ? 'join-phone' : 'join')
     await p.click('#join')
     await p.waitForSelector('#roster')
-    return { p, frames }
+    return { p, frames, loot }
   }
   const a = await enter('Nube')
   assert.match(await a.p.innerText('#ready'), /Faltan? 1/i)
@@ -59,6 +61,28 @@ try {
   await a.p.mouse.up({ button: 'right' })
   assert.ok(a.frames.some((f) => f.self.guns[1].ammo < 15))
   assert.ok(b.frames.every((f) => f.self.guns[1].ammo === 15))
+  // Solo en este proceso de pruebas se colocan los operadores a ambos lados de la isla.
+  const match = game.room.match,
+    box = match.loot.find((o) => o.kind === 'crate' && o.rare && o.x === 5775)
+  const player = match.actors[0]
+  Object.assign(match.actors[1], { x: 968, y: 4200 })
+  Object.assign(player, { x: box.x - 30, y: box.y })
+  const waitUntil = async (test) => {
+    for (let i = 0; i < 60; i++) {
+      if (test()) return
+      await a.p.waitForTimeout(80)
+    }
+    assert.fail('Faltó la actualización de botín del servidor')
+  }
+  await waitUntil(() => a.loot.some((msg) => msg.added.some((o) => o.x === box.x && o.y === box.y)))
+  await a.p.keyboard.press('e')
+  await waitUntil(() => a.loot.some((msg) => msg.added.some((o) => o.kind === 'armor' && o.drop)))
+  const armor = match.loot.find((o) => o.kind === 'armor' && o.drop)
+  assert.ok(box.used && player.guns[0])
+  Object.assign(player, { x: armor.x, y: armor.y })
+  await waitUntil(() => a.frames.some((f) => f.self.armor > 66))
+  assert.ok(!b.loot.some((msg) => msg.added.some((o) => o.drop)))
+  assert.ok(b.frames.every((f) => f.self.armor < 34))
   await a.p.click('#pause')
   const when = a.frames.at(-1).time
   await a.p.waitForTimeout(320)
@@ -83,7 +107,7 @@ try {
   assert.match(await a.p.innerText('#panel'), /1\s*Victorias/i)
   assert.deepEqual(errors, [])
   console.log(
-    'Dos clientes · entrada, disparo independiente, menú en vivo, abandono, victoria y estadísticas del servidor OK',
+    'Dos clientes · entrada, disparo independiente, caja y placa privadas, menú en vivo, abandono, victoria y estadísticas del servidor OK',
   )
 } finally {
   await browser.close()

@@ -1,5 +1,5 @@
 import { dist2 } from '../src/core/math'
-import type { Actor, Event } from '../src/game/model'
+import type { Actor, Event, Item } from '../src/game/model'
 import type { Match } from '../src/game/match'
 import { scoreboard, sameTeam } from '../src/game/domination'
 import { visible } from '../src/game/combat'
@@ -156,7 +156,9 @@ export function snapshot(m: Match, id: number, events: Event[], ack: number, boa
           .filter((e) =>
             e.kind === 'kill'
               ? e.source === id
-              : nearby(e) && (e.source < 0 || seen.has(e.source) || e.kind === 'shot'),
+              : nearby(e) &&
+                (e.kind !== 'crate' || visible(m, a, e)) &&
+                (e.source < 0 || seen.has(e.source) || e.kind === 'shot'),
           )
           .map((e) => ({
             ...e,
@@ -179,14 +181,41 @@ function fall(a: Actor) {
     landing: a.finalApproach ? a.landing : undefined,
   }
 }
-// Los objetos estáticos se envían una vez y, después, solo sus cambios.
-export function items(m: Match, from = 0) {
-  return m.loot.slice(from).map(({ x, y, kind, rare, used, gun }) => ({
+// Las estaciones y contratos son públicos en el mapa. Para el resto, cada
+// conexión solo recibe altas y bajas del botín que puede ver en su entorno.
+function pack(item: Item, key: number, m: Match, a: Actor) {
+  const { x, y, kind, rare, gun, amount, drop } = item
+  return {
+    key,
     x,
     y,
     kind,
     rare,
-    used,
+    amount,
     gun: gun ? { id: gun.id } : undefined,
-  }))
+    drop: drop && m.time - drop.at < 1 && visible(m, a, drop) ? drop : undefined,
+  }
+}
+export function items(m: Match, id: number, known: Set<number>) {
+  const a = m.actors[id],
+    home = m.map.room(a)
+  const added: ReturnType<typeof pack>[] = [],
+    removed: number[] = []
+  for (let key = 0; key < m.loot.length; key++) {
+    const item = m.loot[key]
+    const show =
+      !item.used &&
+      (item.kind === 'shop' ||
+        item.kind === 'contract' ||
+        (a.hp > 0 &&
+          a.altitude < 255 &&
+          dist2(a, item) < 1050 ** 2 &&
+          m.map.room(item) === home &&
+          (!home || home.style < 4 || visible(m, a, item))))
+    if (show && !known.has(key)) {
+      known.add(key)
+      added.push(pack(item, key, m, a))
+    } else if (!show && known.delete(key)) removed.push(key)
+  }
+  return { type: 'items' as const, added, removed }
 }

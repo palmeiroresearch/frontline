@@ -1,8 +1,10 @@
+import { plateCount } from './armor'
+import { scatter } from './loot'
 import { sameTeam, eliminated } from './domination'
 import { protectedOnLanding } from './descent'
 import { formation, swarm, updateSwarm } from './swarm'
 import { angle, clamp, dist, mix, offset, pointLine, type Point } from '../core/math'
-import type { Actor, Car, Strike } from './model'
+import type { Actor, Car, Item, Strike } from './model'
 import type { Match } from './match'
 import { run, impactAt } from './airstrike'
 import { gear, guns } from './rules'
@@ -49,7 +51,9 @@ export function hurt(m: Match, a: Actor, amount: number, by?: Actor, shield = tr
   if (by && by !== a && sameTeam(a, by)) return
   if (a.hp <= 0 || a.flight !== 'ground' || (by && by !== a && protectedOnLanding(m, a))) return
   const armor = shield ? Math.min(a.armor, amount * 0.62) : 0
+  const before = plateCount(a.armor)
   a.armor -= armor
+  if (armor > 0) m.event('plate', a, Number(plateCount(a.armor) < before))
   if (by && by !== a) {
     by.damage += Math.min(a.hp, amount - armor) + armor
     a.hitAt = m.time
@@ -90,7 +94,9 @@ export function hurt(m: Match, a: Actor, amount: number, by?: Actor, shield = tr
   })
   if (m.feed.length > 3) m.feed.pop()
   if (m.dom) return
-  m.loot.push({ kind: 'weapon', x: a.x, y: a.y, gun: a.current }, { kind: 'cash', x: a.x + 7, y: a.y })
+  const spoils: Omit<Item, 'x' | 'y'>[] = [{ kind: 'weapon', gun: a.current }, { kind: 'cash' }]
+  if (by && by !== a && m.rng() < 0.45) spoils.push({ kind: 'armor' })
+  scatter(m, a, spoils)
   for (const [id, seat] of m.seats.entries()) {
     if (seat.mission?.target !== a) continue
     if (by && by.id === id) {

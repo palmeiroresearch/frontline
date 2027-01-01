@@ -1,5 +1,5 @@
 import { Match } from '../game/match'
-import type { Input } from '../game/model'
+import type { Input, Item } from '../game/model'
 import { weapon } from '../game/rules'
 import { mix } from '../core/math'
 import { commands, protocol, type Frame, type Packet, type Room, type Totals } from './protocol'
@@ -37,6 +37,7 @@ export class Connection {
   private m?: Match
   private latest?: Frame
   private ready = false
+  private ground = new Map<number, Item>()
   private flow = new Map<number, { x: number; y: number }>()
   private closePending = false
   private timer: number
@@ -82,14 +83,13 @@ export class Connection {
           this.m = new Match(msg.options, 1, 1, true)
           Object.assign(this.m.flight, msg.flight)
           this.m.loot.length = 0
+          this.ground.clear()
         } else if (msg.type === 'items' && this.m) {
-          const list = this.m.loot
-          for (const i of msg.used) if (list[i]) list[i].used = true
-          list.splice(
-            msg.from,
-            list.length,
-            ...msg.items.map((o) => ({ ...o, gun: o.gun ? weapon(o.gun.id) : undefined })),
-          )
+          for (const key of msg.removed) this.ground.delete(key)
+          for (const { key, ...o } of msg.added)
+            this.ground.set(key, { ...o, gun: o.gun ? weapon(o.gun.id) : undefined })
+          this.m.loot.length = 0
+          this.m.loot.push(...this.ground.values())
         } else if (msg.type === 'frame' && this.m) {
           this.apply(this.m, msg)
           if (!this.ready) {

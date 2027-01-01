@@ -35,8 +35,31 @@ try {
       await p.goto(base)
       await p.click('#retry')
     } else await p.goto(base)
-    await p.click('#tactical')
+    await p.waitForSelector('#tactical')
     await p.evaluate(() => document.fonts.ready)
+    // Probar los bordes tras alternar modos detecta solapamientos con el título.
+    for (const [id, u, v] of [
+      ['tactical', 0.5, 0.9],
+      ['royale', 0.98, 0.5],
+      ['tactical', 0.02, 0.5],
+      ['royale', 0.5, 0.9],
+      ['tactical', 0.5, 0.1],
+    ]) {
+      const el = p.locator('#' + id)
+      const b = await el.boundingBox()
+      const x = b.x + b.width * u,
+        y = b.y + b.height * v
+      assert.ok(
+        await el.evaluate(
+          (e, { x, y }) =>
+            document.elementFromPoint(x, y) === e && getComputedStyle(e).cursor === 'pointer',
+          { x, y },
+        ),
+      )
+      if (touch) await p.touchscreen.tap(x, y)
+      else await p.mouse.click(x, y)
+      assert.equal(await el.getAttribute('aria-pressed'), 'true')
+    }
     assert.match(await p.innerText('#location'), /Dominación/i)
     await capture(p, 'selector' + width)
     await p.click('#configure')

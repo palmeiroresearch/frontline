@@ -172,7 +172,7 @@ test('Los vehículos permiten entrar, moverse y salir sin penetrar muros', () =>
 })
 test('El cierre es monótono y cada zona queda dentro de la anterior', () => {
   const z = new Zone(500, 1)
-  for (let i = 0; i < 20000; i++) {
+  for (let i = 0; i < 345 / STEP; i++) {
     const r = z.r
     z.step(STEP)
     assert.ok(z.r <= r)
@@ -192,12 +192,12 @@ test('Las pisadas distinguen cuatro superficies y siguen la distancia recorrida'
   const m = solo(),
     p = m.player
   assert.equal(groundAt(m.map, xy(10, 10)), 'water')
-  assert.equal(groundAt(m.map, xy(1350, 1330)), 'grass')
-  assert.equal(groundAt(m.map, xy(2090, 2220)), 'road')
+  assert.equal(groundAt(m.map, xy(2140, 2070)), 'grass')
+  assert.equal(groundAt(m.map, xy(4024, 4192)), 'road')
   assert.equal(groundAt(m.map, center(m.map.houses.find((h) => h.style === 0)!)), 'wood')
 
   const walk = (speed: number) => {
-    Object.assign(p, xy(2090, 2020), { stride: 0.5 })
+    Object.assign(p, xy(4024, 4020), { stride: 0.5 })
     m.events.length = 0
     for (let i = 0; i < 240; i++) {
       m.move(p, Math.floor(i / 60) % 2 ? -Math.PI / 2 : Math.PI / 2, speed, STEP)

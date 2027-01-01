@@ -1,3 +1,4 @@
+import { airfield, arena, complexRoof, furnishings } from './landmarks'
 import { angle, center, offset, random, TAU, xy } from '../core/math'
 import {
   apron,
@@ -141,6 +142,7 @@ export function cover(g: Ctx, b: Solid) {
   }
 }
 export function roof(g: Ctx, b: House) {
+  if (b.style >= 4) return complexRoof(g, b)
   const { x, y, w, h, style: s } = b
   rect(g, '#223035', x - 3, y - 3, w + 6, h + 6)
   rect(g, ['#a75239', '#61737a', '#a48969', '#adb0a5'][s], x, y, w, h)
@@ -212,7 +214,7 @@ function paintIsland(g: Ctx) {
     inner.lineTo(p.x, p.y)
   }
   g.fill(inner)
-  for (let i = 0; i < 5500; i++) {
+  for (let i = 0; i < 11200; i++) {
     const x = rand(0, size),
       y = rand(0, size)
     circle(g, ['#3f683d27', '#c8ba742a', '#41634123', '#e5b46c24'][i % 4], x, y, rand(16, 117))
@@ -246,21 +248,22 @@ function paintIsland(g: Ctx) {
       for (let j = 0; j < a.w - 30; j += 40)
         rect(g, rand() > 0.5 ? '#37484921' : '#25363a0e', a.x + j, a.y + i, 39, 39)
   }
-  rect(g, '#4a5050', 629, 1440, 146, 1070)
-  for (const x of [635, 767]) rect(g, '#cec9ac', x, 1455, 3, 1035)
-  for (let j = 0; j < 10; j++) rect(g, '#e5dec6', 698, 1590 + 77 * j, 6, 44)
-  for (let i = 0; i < 8; i++) for (const y of [1452, 2430]) rect(g, '#e5dec6', 647 + i * 14, y, 11, 60)
-  label(g, '07', 702, 1554, 50)
-  for (const y of [2950, 3540, 3780])
-    for (let i = 0; i < 16; i++) {
-      rect(g, i % 2 ? '#b29954' : '#a38343', y === 2950 ? 805 : 1540, y + 10 * i, 322, 9)
-    }
+  airfield(g)
+  arena(g)
+  for (const [x, y] of [
+    [2832, 6740],
+    [2770, 7050],
+    [3700, 7030],
+    [3750, 7290],
+    [4690, 6750],
+  ])
+    for (let j = 0; j < 21; j++) rect(g, j % 2 ? '#b29954' : '#a38343', x, y + j * 11, 243, 10)
   for (const [w, c] of [
-    [194, '#8f9167'],
-    [162, '#baae82'],
-    [145, '#6daba0'],
-    [137, '#398282'],
-    [108, '#2f737a'],
+    [218, '#8f9167'],
+    [184, '#baae82'],
+    [166, '#6daba0'],
+    [159, '#398282'],
+    [133, '#2f737a'],
   ] as const) {
     g.lineWidth = w
     g.strokeStyle = c
@@ -268,17 +271,17 @@ function paintIsland(g: Ctx) {
   }
   for (const y of bridges) {
     const x = river(y)
-    rect(g, '#283b40', x - 117, y - 59, 234, 118)
-    rect(g, '#bfbaa2', x - 117, y - 55, 234, 110)
-    for (let i = -112; i < 116; i += 19)
-      for (const d of [-1, 1]) rect(g, '#514b37', x + i, y + d * 54 - 3, 8, 6)
+    rect(g, '#283b40', x - 146, y - 84, 292, 168)
+    rect(g, '#bfbaa2', x - 146, y - 79, 292, 158)
+    for (let i = -138; i < 137; i += 19)
+      for (const d of [-1, 1]) rect(g, '#514b37', x + i, y + d * 79 - 3, 8, 6)
   }
   for (const [w, c] of [
-    [90, '#594d3944'],
-    [80, '#b3a88a'],
-    [74, '#4b5555'],
-    [60, '#626969'],
-    [56, '#545b5b'],
+    [136, '#594d3944'],
+    [126, '#b3a88a'],
+    [120, '#434c50'],
+    [111, '#b9b99f'],
+    [106, '#545b5b'],
     [2, '#ecd299'],
   ] as const) {
     g.strokeStyle = c
@@ -292,7 +295,7 @@ function paintIsland(g: Ctx) {
   }
   g.setLineDash([])
   g.restore()
-  for (let i = 0; i < 18500; i++) {
+  for (let i = 0; i < 22200; i++) {
     const p = xy(rand(0, size), rand(0, size))
     if (
       Math.hypot(p.x - origin.x, p.y - origin.y) > coast(angle(origin, p)) ||
@@ -307,8 +310,8 @@ export function terrain(map: Island) {
   return (cached ??= buildTerrain(map))
 }
 function buildTerrain(map: Island) {
-  const g = surface(3136)
-  g.scale(0.7, 0.7)
+  const g = surface(3584)
+  g.scale(g.canvas.width / size, g.canvas.height / size)
   paintIsland(g)
   for (const h of map.houses) {
     rect(g, '#1721295e', h.x + 11, h.y + 17, h.w + 4, h.h + 3)
@@ -317,10 +320,11 @@ function buildTerrain(map: Island) {
     rect(g, '#635d50', h.x + h.w * 0.36, h.y + h.h * 0.33, h.w * 0.33, h.h * 0.36)
   }
   for (const o of map.items) cover(g, o)
+  furnishings(g, map)
   for (const [x, y] of [
-    [1375, 670],
-    [2520, 1800],
-    [2430, 3190],
+    [3680, 1730],
+    [4640, 3780],
+    [4130, 4980],
   ]) {
     ring(g, '#efe7c0a8', x, y, 46, 5)
     label(g, 'H', x, y, 66, '#efe7c0')

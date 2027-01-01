@@ -4,9 +4,27 @@ import { angle, dist, dist2, offset } from '../core/math'
 import { fire, reload, visible } from './combat'
 import { open } from './inventory'
 import type { Match } from './match'
-import type { Actor } from './model'
+import { maxArmor } from './armor'
+import type { Actor, Item } from './model'
 import { guns } from './rules'
 
+// En Bruma prima armarse. Al salir de una sala se recogen los suministros cercanos.
+function supply(m: Match, a: Actor) {
+  let best: Item | undefined,
+    distance = Infinity
+  for (const o of m.loot) {
+    if (o.used) continue
+    const crate = o.kind === 'crate' && !a.guns[0]
+    if (!crate && !(o.kind === 'armor' && a.armor < maxArmor) && !(o.kind === 'med' && a.med < 2))
+      continue
+    const d = dist2(a, o)
+    if (d < distance && d < (crate ? 690 : 155) ** 2 && !m.zone.outside(o)) {
+      distance = d
+      best = o
+    }
+  }
+  return best
+}
 function decide(m: Match, a: Actor) {
   const skill = a.skill,
     z = m.zone
@@ -39,8 +57,11 @@ function decide(m: Match, a: Actor) {
   if (a.car && (a.target || !retreat || a.stuck > 0.35)) m.toggleCar(a)
   if (!a.car && retreat && !a.target && dist(a, z) > 500 && a.stuck < 0.2 && m.vehicle(a)) m.toggleCar(a)
   if (a.hp < 50 && a.med && !a.target && !a.heal && !a.car && (m.dom || !z.outside(a))) a.heal = 1.6
-  const box = !a.guns[0] && m.loot.find((q) => q.kind === 'crate' && !q.used && dist2(a, q) < 320 ** 2)
-  if (box && dist(a, box) < 43 && m.map.ray(a, box, 1) > 1) open(m, a, box)
+  let box = !m.dom && !retreat && !a.car && !a.target ? supply(m, a) : undefined
+  if (box?.kind === 'crate' && dist(a, box) < 43 && m.map.ray(a, box, 1) > 1) {
+    open(m, a, box)
+    box = supply(m, a)
+  }
   a.pace = 75 + skill * 9
   if (danger) {
     a.path = []
@@ -71,6 +92,7 @@ function decide(m: Match, a: Actor) {
   }
   if (
     !a.goal ||
+    (box && dist2(box, a.goal) > 16 ** 2) ||
     dist(a, a.goal) < 38 ||
     a.stuck > 0.4 ||
     dist(a.goal, z) > z.r ||

@@ -1,3 +1,4 @@
+import { plateCount } from '../game/armor'
 import {
   createElement,
   Settings,
@@ -345,7 +346,7 @@ function controls(ret = close) {
     'Controles',
     '<div class="grid">' +
       keys.map(([key, txt]) => '<div class="control">' + txt + '<kbd>' + key + '</kbd></div>').join('') +
-      '</div><p>Dirige la caída con WASD o con el pulgar izquierdo. Puedes abrir el paracaídas antes de los 245 m. Al aterrizar tienes 3 s de protección contra rivales. Atacar la cancela.</p><p>Mantén el clic derecho para afinar y dispara con el izquierdo. En pantalla táctil, arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. La primera caja te equipa un arma. El círculo blanco anuncia la próxima zona segura.</p>',
+      '</div><p>Dirige la caída con WASD o con el pulgar izquierdo. Puedes abrir el paracaídas antes de los 245 m. Al aterrizar tienes 3 s de protección contra rivales. Atacar la cancela.</p><p>Mantén el clic derecho para afinar y dispara con el izquierdo. En pantalla táctil, arrastra el pulgar izquierdo para moverte y el derecho para apuntar y disparar. La primera caja te equipa un arma. Pasa sobre los suministros para recogerlos. Empiezas con una de tres placas. El círculo blanco anuncia la próxima zona segura.</p>',
     ret,
     true,
   )
@@ -549,8 +550,8 @@ export function liveStatus(m: Match) {
     '  /  ' +
     Math.ceil(p.hp) +
     ' PV  /  ' +
-    Math.ceil(p.armor) +
-    ' blindaje'
+    plateCount(p.armor) +
+    '/3 placas'
   if (status.textContent !== msg) status.textContent = msg
   status.classList.toggle('alert', p.hp < 35 || m.time - p.hitAt < 1.2)
   if (m.shopping) {

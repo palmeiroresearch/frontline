@@ -14,7 +14,8 @@ import {
 } from './model'
 import { guns, gear, planLobby, STEP, type Options } from './rules'
 import { activate, bullets, fire, hurt, launch, reload, strikes } from './combat'
-import { collect, interact, populate } from './inventory'
+import { populate } from './loot'
+import { collect, interact } from './inventory'
 import { Zone } from './zone'
 import { ai } from './bots'
 
@@ -159,10 +160,10 @@ export class Match {
     const plan = planLobby({ capacity: options.count, minHumans: 1, fillBots: true }, humans)
     this.alive = humans + plan.bots
     const a = this.rng(-1.4, 1.4)
-    this.flight = { from: offset(origin, -1660, a), to: offset(origin, 1660, a) }
+    this.flight = { from: offset(origin, -3200, a), to: offset(origin, 3200, a) }
     if (!this.dom) populate(this)
     for (let i = 0; i < this.alive; i++) {
-      let p = this.dom ? xy(0, 0) : i ? this.spawn() : this.map.free(xy(2110, 2110))
+      let p = this.dom ? xy(0, 0) : i ? this.spawn() : this.map.free(xy(4024, 4020))
       for (
         let k = 0;
         !this.dom && i && k < 70 && this.actors.some((b) => dist(b.landing, p) < (b.human ? 355 : 128));
@@ -191,7 +192,7 @@ export class Match {
     }
   }
   spawn() {
-    return this.map.free(offset(origin, Math.sqrt(this.rng()) * 1780, this.rng(0, TAU)), 19)
+    return this.map.free(offset(origin, Math.sqrt(this.rng()) * 3390, this.rng(0, TAU)), 19)
   }
   note(text: string, owner = this.player) {
     const seat = this.seats[owner.id]
@@ -236,7 +237,8 @@ export class Match {
       v = a.car
     const wet = !this.dom && !v && water(a)
     const n = speed * dt * (wet ? 0.52 : 1)
-    const ok = () => !this.map.block(a, v ? 24 : 10) && (!v || (v.boat ? channel(a) : !water(a)))
+    const ok = () =>
+      !this.map.block(a, v ? 24 : 10) && (!v || (v.boat ? channel(a) : !water(a) && !this.map.room(a)))
     if (n) {
       a.x += n * Math.cos(dir)
       if (!ok()) a.x = ox

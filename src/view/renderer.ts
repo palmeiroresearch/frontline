@@ -1,3 +1,6 @@
+import { insideHall } from './landmarks'
+import { lighthouse } from '../game/landmarks'
+import { Particles } from './particles'
 import { dockArt, drawDock, dockBounds } from './dock'
 import { dock } from '../game/dock'
 import { aerialActors, descent, smooth } from './descent'
@@ -16,20 +19,11 @@ import { loot, operator, vehicle } from './sprites'
 import { bounds, drawMap } from './map'
 import { hud } from './hud'
 
-type Effect = Point & {
-  born: number
-  vx: number
-  vy: number
-  color: string
-  r: number
-  duration: number
-  type: string
-}
 export class Renderer {
   private g: Ctx
   private imgs
   private air = new AirstrikeArt()
-  private fx: Effect[] = []
+  private fx = new Particles()
   private shake = 0
   private hit = 0
   private rand = random(331)
@@ -52,7 +46,7 @@ export class Renderer {
     return this.imgs.radar
   }
   recenter() {
-    this.fx.length = 0
+    this.fx.clear()
     this.shake = this.hit = 0
     this.mask = undefined
     this.cam = xy(this.m.player.x, this.m.player.y)
@@ -75,8 +69,7 @@ export class Renderer {
     this.m.marker = this.m.marker && dist(q, this.m.marker) < 100 ? undefined : q
   }
   effects() {
-    const m = this.m,
-      rand = this.rand
+    const m = this.m
     for (const e of m.events) {
       if (e.kind === 'flyby' || e.kind === 'airHit') {
         this.air.receive(e, m.time)
@@ -87,48 +80,15 @@ export class Renderer {
       if (e.kind === 'hit' && e.source === 0) this.shake = 6
       if (e.kind === 'shot' && e.source === 0) this.shake = e.value === 3 ? 6 : 2
       if (dist(e, m.player) > 850) continue
-      const blast = e.kind === 'blast' || e.kind === 'droneHit',
-        spark = e.kind === 'spark',
-        blood = e.kind === 'hit',
-        shot = e.kind === 'shot',
-        dust = e.kind === 'step' || e.kind === 'track'
-      if (blast || e.kind === 'flash') {
-        this.fx.push({
-          ...e,
-          born: m.time,
-          vx: 0,
-          vy: 0,
-          color: blast ? '#ff902d' : '#fff',
-          r: e.value || 110,
-          duration: 0.48,
-          type: 'flare',
-        })
+      if (e.kind === 'blast' || e.kind === 'droneHit' || e.kind === 'flash')
         this.shake = Math.max(this.shake, (e.kind === 'droneHit' ? 3 : 12) - dist(e, m.player) / 40)
-      }
-      if (!blast && !spark && !blood && !shot && !dust) continue
-      const n = blast ? 28 : spark || blood ? 6 : dust ? 2 : 1
-      for (let i = 0; i < n && this.fx.length < [64, 175, 330][prefs.detail]; i++) {
-        const dir = shot ? e.angle + 1.5 : rand(0, TAU),
-          v = rand(10, blast ? 268 : dust ? 30 : 126)
-        this.fx.push({
-          ...e,
-          born: m.time,
-          vx: Math.cos(dir) * v,
-          vy: Math.sin(dir) * v,
-          color: dust
-            ? e.value
-              ? '#bbfaff'
-              : '#ebe0ba'
-            : blood
-              ? '#8d3120'
-              : shot
-                ? '#ffc24b'
-                : '#ffe199',
-          r: rand(1.3, dust ? 6 : 3.6),
-          duration: rand(0.14, blast ? 0.82 : 0.4),
-          type: dust ? 'dust' : 'spark',
-        })
-      }
+      if (
+        e.source !== 0 &&
+        (e.kind === 'shot' || e.kind === 'crate' || e.kind === 'plate' || e.kind === 'hit') &&
+        !visible(m, m.player, e)
+      )
+        continue
+      this.fx.emit(e, m.time, prefs.detail)
     }
   }
   draw(pointer: Point, mapOpen: boolean, focused: boolean, touch: boolean, dt: number, fps: number) {
@@ -255,7 +215,7 @@ export class Renderer {
       this.maskQuality = prefs.detail
       const shape = new Path2D(),
         n = prefs.detail === 2 ? 280 : 168
-      shape.rect(-2500, -2500, 9500, 9500)
+      shape.rect(-2500, -2500, size + 5000, size + 5000)
       for (let j = 0; j < n; j++) {
         const q = offset(a, 1700, (j * TAU) / n)
         const t = Math.min(1, m.map.ray(a, q))
@@ -280,8 +240,8 @@ export class Renderer {
     const show = (o: Point, r = 50) => inside(o, box, r)
     if (m.dom) drawDock(g, m, this.imgs.floor, box)
     else g.drawImage(this.imgs.floor, 0, 0, size, size)
-    if (!m.dom && show({ x: 324, y: 2528 }, 410)) {
-      place(g, xy(324, 2528), t * 0.96)
+    if (!m.dom && show(lighthouse, 410)) {
+      place(g, lighthouse, t * 0.96)
       const beam = g.createLinearGradient(0, 0, 410, 0)
       beam.addColorStop(0, '#fff6bd99')
       beam.addColorStop(1, '#fff6bd00')
@@ -293,9 +253,12 @@ export class Renderer {
       glow(g, '#fffbd7', 0, 0, 26)
       g.restore()
     }
-    if (!m.dom) for (const b of m.map.houses) if (b !== home && show(b, 300)) roof(g, b)
+    if (!m.dom)
+      for (const b of m.map.houses)
+        if (b.style < 4 && b !== home && show(b, Math.max(b.w, b.h) + 18)) roof(g, b)
+    if (home && home.style >= 4) insideHall(g, m.map, home)
     for (const o of m.map.walls) {
-      if (!show(o, 280) || o.open) continue
+      if (!show(o, Math.max(o.w, o.h) + 10) || o.open) continue
       const { x, y, w, h } = o
       if (o.type === 'box') {
         if (!home || !inside(o, home)) continue
@@ -315,10 +278,20 @@ export class Renderer {
         )
       }
     }
+    if (!m.dom)
+      for (const b of m.map.houses)
+        if (b.style >= 4 && b !== home && show(b, Math.max(b.w, b.h) + 18)) roof(g, b)
     this.air.floor(g, m.time)
     if (!airborne) this.shadows(g, m)
     for (const b of m.loot)
-      if (a.altitude < 255 && !b.used && show(b) && m.map.room(b) === home) loot(g, b, t)
+      if (
+        a.altitude < 255 &&
+        !b.used &&
+        show(b) &&
+        m.map.room(b) === home &&
+        (!home || home.style < 4 || m.map.ray(a, b) > 1)
+      )
+        loot(g, b, t)
     for (const v of m.cars) if (show(v)) vehicle(g, v)
     for (const b of m.actors) {
       if (!b.hp || b.car || b.flight !== 'ground' || !show(b)) continue
@@ -345,24 +318,7 @@ export class Renderer {
       ring(g, '#62d7ff', z.x, z.y, z.r, 4)
       ring(g, '#d5fcff', z.x, z.y, z.r + 2, 1)
     }
-    for (let j = this.fx.length - 1; j >= 0; j--) {
-      const e = this.fx[j],
-        age = t - e.born,
-        f = age / e.duration
-      if (f >= 1) {
-        this.fx.splice(j, 1)
-        continue
-      }
-      const x = e.x + e.vx * age,
-        y = e.y + e.vy * age
-      g.globalAlpha = (1 - f) * (e.type === 'dust' ? 0.4 : 1)
-      if (e.type === 'flare') {
-        glow(g, e.color, x, y, e.r * 1.8)
-        ring(g, '#ffe09c', x, y, e.r * Math.sqrt(f), 4)
-        circle(g, '#fff8b5', x, y, e.r * (1 - f) * 0.51)
-      } else circle(g, e.color, x, y, e.r)
-    }
-    g.globalAlpha = 1
+    this.fx.draw(g, t)
     for (const s of m.strikes) {
       if (s.age < 0 && s.kind < 3) {
         const f = clamp((s.age + 0.83) * 2, 0, 1)

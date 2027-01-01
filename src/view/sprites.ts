@@ -1,3 +1,4 @@
+import { tossTime } from '../game/loot'
 import type { Actor, Car, Item } from '../game/model'
 import { circle, glow, label, line, orange, place, poly, rect, ring, surface, type Ctx } from './draw'
 
@@ -155,7 +156,19 @@ export function vehicle(g: Ctx, v: Car) {
   g.restore()
 }
 export function loot(g: Ctx, b: Item, t: number) {
-  const { kind: k, x, y } = b
+  const k = b.kind
+  let { x, y } = b
+  if (b.drop) {
+    const f = Math.max(0, Math.min(1, (t - b.drop.at) / tossTime)),
+      arc = 4 * f * (1 - f)
+    x += (b.drop.x - x) * (1 - f) ** 2
+    y += (b.drop.y - y) * (1 - f) ** 2
+    if (f < 1) {
+      circle(g, '#0c111c77', x, y, 8)
+      y -= arc * 27
+    }
+    if (t - b.drop.at < 1.5) glow(g, k === 'armor' ? '#67d9ff88' : '#ffe59977', x, y, 31)
+  }
   if (k === 'crate') {
     const c = b.rare ? '#ffa32d' : '#a4c785'
     glow(g, b.rare ? '#ffbb4777' : '#effbbc55', x, y, 41)
@@ -163,7 +176,17 @@ export function loot(g: Ctx, b: Item, t: number) {
     rect(g, '#5a6245', x - 16, y - 11, 32, 21)
     rect(g, c, x - 16, y - 11, 32, 4)
     for (const i of [-12, 8]) rect(g, '#222f2d', x + i, y - 12, 4, 24)
+    rect(g, '#1b292d', x - 16, y - 2, 32, 3)
+    rect(g, '#35443d', x - 5, y - 4, 10, 9)
     rect(g, c, x - 4, y - 3, 8, 7)
+    rect(g, '#e2f1be', x - 3, y - 3, 6, 2)
+    if (b.rare) {
+      const u = x + 16 * Math.sin(t * 2 + x),
+        v = y - 11,
+        r = 1.5 + Math.cos(t * 4)
+      line(g, '#fff9c7', 1.5, u - r * 2, v, u + r * 2, v)
+      line(g, '#fff9c7', 1.5, u, v - r * 3, u, v + r * 3)
+    }
     poly(
       g,
       c,
@@ -183,17 +206,58 @@ export function loot(g: Ctx, b: Item, t: number) {
     rect(g, '#8ae6a8', x - 16, y - 10, 32, 3)
     label(g, '$', x, y + 2, 20, '#97ffc5')
   } else {
-    const color = { contract: '#ffd267', armor: '#8fcdff', med: '#ff7a66', ammo: pale, cash: '#8ce6aa' }[
-      k
-    ]
-    circle(g, black, x, y, 12)
-    ring(g, color, x, y, 12, 1.6)
+    circle(g, '#0b191955', x + 2, y + 3, 13)
     if (k === 'contract') {
-      ring(g, color, x, y, 6, 1.7)
-      circle(g, color, x, y, 2.5)
-    } else if (k === 'armor')
-      poly(g, color, x - 6, y - 6, x + 6, y - 6, x + 5, y + 3, x, y + 8, x - 5, y + 3)
-    else label(g, { med: '+', ammo: 'III', cash: '$' }[k], x, y - 1, 18, color)
+      circle(g, black, x, y, 12)
+      ring(g, '#ffd267', x, y, 12, 1.6)
+      ring(g, '#ffd267', x, y, 6, 1.7)
+      circle(g, '#ffd267', x, y, 2.5)
+    } else if (k === 'armor') {
+      for (const [r, c] of [
+        [12, '#0d2334'],
+        [10, '#91e5ff'],
+        [8, '#216598'],
+      ] as const)
+        poly(
+          g,
+          c,
+          x - r,
+          y - 6,
+          x - r * 0.58,
+          y - r,
+          x + r * 0.58,
+          y - r,
+          x + r,
+          y - 6,
+          x + r,
+          y + r,
+          x - r,
+          y + r,
+        )
+      rect(g, '#123950', x - 6, y - 2, 12, 4)
+      rect(g, '#93eeff', x - 4, y - 1, 8, 2)
+      rect(g, '#57b4df', x - 7, y + 5, 14, 2)
+    } else if (k === 'cash') {
+      for (let i = 2; i >= 0; i--) {
+        rect(g, '#102423', x - 12 + i, y - 8 + i * 3, 24, 14)
+        rect(g, i ? '#41765d' : '#8ee6a1', x - 11 + i, y - 7 + i * 3, 22, 12)
+      }
+      rect(g, '#388358', x - 9, y - 5, 18, 8)
+      rect(g, '#ffe2a1', x - 3, y - 7, 6, 17)
+    } else if (k === 'med') {
+      rect(g, black, x - 6, y - 12, 12, 5)
+      rect(g, black, x - 13, y - 9, 26, 20)
+      rect(g, '#bb4437', x - 11, y - 7, 22, 16)
+      rect(g, '#ff8d69', x - 11, y - 7, 22, 3)
+      rect(g, '#fff4d8', x - 6, y - 1, 12, 4)
+      rect(g, '#fff4d8', x - 2, y - 5, 4, 12)
+    } else {
+      rect(g, black, x - 12, y - 10, 24, 20)
+      for (let j = -1; j <= 1; j++) {
+        rect(g, pale, x + j * 6 - 2, y - 5, 4, 11)
+        rect(g, '#e19f4a', x + j * 6 - 1, y - 8, 2, 3)
+      }
+    }
   }
 }
 export function plane(g: Ctx) {

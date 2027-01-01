@@ -89,14 +89,14 @@ test('Controles, descenso, tienda, rachas y resultados son independientes de la 
 test('Las instantáneas omiten al enemigo oculto, sus datos privados y la semilla', () => {
   const m = new Match({ ...defaults, count: 2, flight: false }, 18, 2, true)
   const [a, b] = m.actors
-  Object.assign(a, { x: 2110, y: 2110 })
-  Object.assign(b, { x: 2150, y: 2110, cash: 578923, name: 'Privado' })
+  Object.assign(a, { x: 4004, y: 4100 })
+  Object.assign(b, { x: 4044, y: 4100, cash: 578923, name: 'Privado' })
   const msg = snapshot(m, 0, [], 0)
   assert.equal(msg.actors.length, 1)
   assert.ok(!JSON.stringify(msg).includes('578923'))
   m.strikes.push({
-    x: 2130,
-    y: 2110,
+    x: 4024,
+    y: 4100,
     kind: 2,
     age: 2,
     owner: a,

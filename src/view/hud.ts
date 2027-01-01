@@ -1,3 +1,4 @@
+import { plateFill, plateCount, plates } from '../game/armor'
 import { scoreBar, captureHint } from './dock'
 import { swarm } from '../game/swarm'
 import { run } from '../game/airstrike'
@@ -141,11 +142,18 @@ export function hud(
   label(g, m.dom ? a.kills + ' BAJAS' : '$' + a.cash, bar + 28, top, 16, '#a6f1b5', 'right')
   rect(g, '#4c5351', 28, top + 16, bar, 9)
   rect(g, '#e0efd2', 28, top + 16, (bar * a.hp) / 100, 9)
-  rect(g, '#4c5351', 28, top + 29, bar, 6)
-  rect(g, '#76cbff', 28, top + 29, (bar * a.armor) / 100, 6)
+  const width = (bar - 8) / plates
+  for (let i = 0; i < plates; i++) {
+    const left = 28 + i * (width + 4),
+      amount = width * plateFill(a.armor, i)
+    rect(g, '#334955', left, top + 29, width, 7)
+    rect(g, '#399bdd', left, top + 29, amount, 7)
+    rect(g, '#91e5ff', left, top + 29, amount, 3)
+  }
   rect(g, orange, 28, top + 38, (bar * a.stamina) / 100, 2)
   label(g, (touch ? '' : '[H]  ') + 'BOTIQUÍN ×' + a.med, 28, top + 54, 13, '#dee6da', 'left')
-  if (!small) label(g, 'BLINDAJE ' + Math.ceil(a.armor), bar + 28, top + 54, 13, '#97d7ff', 'right')
+  if (!small)
+    label(g, 'PLACAS ' + plateCount(a.armor) + '/3', bar + 28, top + 54, 13, '#97d7ff', 'right')
   const x = w - (small ? 202 : 259),
     ay = touch ? s + 43 : h - 102
   rect(g, ink, x, ay, w - x - 16, 86)

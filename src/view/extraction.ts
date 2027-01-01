@@ -1,4 +1,5 @@
-import { clamp, mix, TAU, xy, type Point } from '../core/math'
+import { insideHall } from './landmarks'
+import { clamp, dist, inside, mix, TAU, xy, type Point } from '../core/math'
 import { size, water } from '../game/island'
 import type { Match } from '../game/match'
 import {
@@ -146,6 +147,8 @@ export class Extraction {
   private start?: number
   private pickup: Point
   private origin: Point
+  private path: Point[] = []
+  private length = 0
   constructor(
     private m: Match,
     private floor: HTMLCanvasElement,
@@ -153,8 +156,32 @@ export class Extraction {
     const p = m.player,
       room = m.map.room(p)
     this.origin = xy(p.x, p.y)
-    // Si termina bajo techo, el operador sale por la puerta sur.
-    this.pickup = room ? xy(room.x + room.w / 2, room.y + room.h + 29) : xy(p.x, p.y + (p.car ? 48 : 0))
+    // La ruta de rescate usa las mismas salidas que los bots, incluso en la terminal.
+    this.pickup = xy(p.x, p.y + (p.car ? 48 : 0))
+    if (room) {
+      const exit = m.map.free(p, 17)
+      const route = m.nav.route(p, exit)
+      if (route[0] === exit) {
+        this.pickup = exit
+        this.path = route.reverse()
+        let at = this.origin
+        for (const q of this.path) {
+          this.length += dist(at, q)
+          at = q
+        }
+      }
+    }
+  }
+  private position(f: number) {
+    let left = f * this.length,
+      at = this.origin
+    for (const q of this.path) {
+      const d = dist(q, at)
+      if (d > left) return xy(mix(at.x, q.x, left / d), mix(at.y, q.y, left / d))
+      left -= d
+      at = q
+    }
+    return this.pickup
   }
   draw(canvas: HTMLCanvasElement, now: number) {
     this.start ??= now
@@ -182,10 +209,8 @@ export class Extraction {
     const yaw = -0.17 - 0.32 * drift - 0.18 * exit
     const scale = 1 + 0.32 * drift + 0.59 * exit
     const walk = smooth(t, 0, 1.95)
-    const cam = xy(
-      mix(this.origin.x, p.x, walk) + exit * 210,
-      mix(this.origin.y, p.y, walk) - 66 * intro - exit * 84,
-    )
+    const ground = this.position(walk)
+    const cam = xy(ground.x + exit * 210, ground.y - 66 * intro - exit * 84)
     rect(g, '#194457', 0, 0, w, h)
     g.save()
     g.translate(w / 2, h / 2)
@@ -193,6 +218,11 @@ export class Extraction {
     g.translate(-cam.x, -cam.y)
     g.drawImage(this.floor, 0, 0, size, size)
     const home = this.m.map.room(this.origin)
+    if (home && home.style >= 4 && t < 2.54) {
+      insideHall(g, this.m.map, home)
+      for (const o of this.m.map.walls)
+        if (o.type === 'wall' && inside(o, home)) rect(g, '#434c47', o.x, o.y, o.w, o.h)
+    }
     for (const b of this.m.map.houses) {
       if (b === home) g.globalAlpha = smooth(t, 1.94, 2.54)
       roof(g, b)
@@ -233,7 +263,6 @@ export class Extraction {
     }
     g.globalAlpha = 1
     const door = xy(center.x - 32 * Math.sin(yaw), center.y + 32 * Math.cos(yaw))
-    const ground = xy(mix(this.origin.x, p.x, walk), mix(this.origin.y, p.y, walk))
     const rider = xy(mix(ground.x, door.x, aboard), mix(ground.y, door.y, aboard))
     const cable = smooth(t, 2.82, 4.1)
     if (cable > 0 && aboard < 1) {

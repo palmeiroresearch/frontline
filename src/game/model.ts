@@ -1,3 +1,4 @@
+import { plate } from './armor'
 import { xy, type Point } from '../core/math'
 import { weapon, type Weapon } from './rules'
 
@@ -24,6 +25,8 @@ export type Item = Point & {
   kind: 'crate' | 'cash' | 'med' | 'ammo' | 'armor' | 'weapon' | 'shop' | 'contract'
   gun?: Weapon
   rare?: boolean
+  amount?: number
+  drop?: Point & { at: number }
   used?: boolean
 }
 export type Projectile = Point & { vx: number; vy: number; life: number; owner: Actor; dmg: number }
@@ -49,6 +52,8 @@ export type Event = Point & {
     | 'droneHit'
     | 'step'
     | 'pickup'
+    | 'plate'
+    | 'crate'
     | 'kill'
     | 'reload'
     | 'flash'
@@ -74,7 +79,7 @@ export class Actor {
   left = false
   disconnected = false
   hp = 100
-  armor = 0
+  armor = plate
   cash = 0
   med = 1
   kills = 0

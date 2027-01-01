@@ -10,7 +10,7 @@ export function lightCover() {
   rect(g, '#102634', 0, 0, 1440, 900)
   for (let y = 0; y < 900; y += 4)
     for (let x = 0; x < 1440; x += 4) {
-      const p = xy((x - 1000) * 4 + size / 2, (y - 455) * 4 + size / 2)
+      const p = xy(((x - 1000) * size) / 1000 + size / 2, ((y - 455) * size) / 1000 + size / 2)
       if (land(p) && Math.abs(p.x - river(p.y)) > 66)
         rect(g, r() < 0.48 ? '#234044' : '#274449', x, y, 4, 4)
     }

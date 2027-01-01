@@ -2,7 +2,7 @@ import type { items } from '../../server/snapshot'
 import type { Options, Mode } from '../game/rules'
 import type { snapshot } from '../../server/snapshot'
 
-export const protocol = 3
+export const protocol = 4
 export const commands = [
   'Space',
   'KeyR',
@@ -51,7 +51,7 @@ export interface Room {
   names: string[]
 }
 export type Packet =
-  | { type: 'items'; from: number; items: ReturnType<typeof items>; used: number[] }
+  | ReturnType<typeof items>
   | Room
   | Frame
   | { type: 'hello'; token: string; stats: Totals; domination: Totals; version: number }

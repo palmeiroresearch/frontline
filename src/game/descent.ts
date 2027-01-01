@@ -22,7 +22,7 @@ export function landingSite(m: Match, a: Actor, aim: Point) {
   )
   let best: Point | undefined,
     cost = Infinity
-  for (let r = 0; r <= 320; r += 20) {
+  for (let r = 0; r <= 460; r += 20) {
     const n = r ? Math.max(12, Math.ceil(r * 0.19)) : 1
     for (let j = 0; j < n; j++) {
       const q = offset(aim, r, (j * TAU) / n + a.angle)
@@ -52,7 +52,7 @@ export function landingSite(m: Match, a: Actor, aim: Point) {
 
 function steer(a: Actor, i: Input, dt: number) {
   const fast = a.flight === 'fall'
-  const speed = (fast ? 265 : 154) / Math.max(1, Math.hypot(i.x, i.y))
+  const speed = (fast ? 308 : 191) / Math.max(1, Math.hypot(i.x, i.y))
   const blend = 1 - Math.exp(-dt * (fast ? 3.9 : 5.3))
   a.airX = mix(a.airX, i.x * speed, blend)
   a.airY = mix(a.airY, i.y * speed, blend)

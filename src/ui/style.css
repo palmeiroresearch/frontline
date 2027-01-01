@@ -221,6 +221,7 @@ aside button:hover,
   background: var(--ember);
 }
 h1 {
+  pointer-events: none;
   color: #f5f0e1;
   font:
     400 clamp(76px, min(9.45vw, 17.5vh), 205px)/1.1 Anton,
@@ -759,7 +760,6 @@ kbd {
 }
 #lobby button:enabled:active,
 #panel button:enabled:active {
-  transform: translateY(1px) scale(0.97);
   filter: brightness(1.36);
   box-shadow: inset 0 0 0 1px #fff4cd91;
 }
@@ -1008,6 +1008,8 @@ kbd {
 }
 
 #modes {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 5%;
   width: 100%;
@@ -1019,7 +1021,9 @@ kbd {
   white-space: nowrap;
   font-size: clamp(12px, calc(var(--width) * 0.05), 26px);
   letter-spacing: 0.09em;
-  padding: 7px 0;
+  padding: 7px 3px;
+  touch-action: manipulation;
+  min-height: min(44px, 9vh);
   text-shadow: 0 1px 4px #000;
 }
 #modes button:hover {

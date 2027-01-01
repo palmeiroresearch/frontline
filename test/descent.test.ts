@@ -34,7 +34,7 @@ test('La aproximación busca una zona despejada y evita enemigos expuestos', () 
   const m = new Match({ ...defaults, count: 2, flight: false }, 222)
   const [p, enemy] = m.actors
   // El bot ya se ha alejado del punto donde aterrizó.
-  Object.assign(enemy, xy(2090, 2220), { landing: xy(1400, 1600), landedAt: 5, finalApproach: true })
+  Object.assign(enemy, xy(4024, 4192), { landing: xy(1400, 1600), landedAt: 5, finalApproach: true })
   const site = landingSite(m, p, enemy)
   assert.ok(dist(site, enemy) >= 95)
   const roof = center(m.map.houses[0])
@@ -55,7 +55,7 @@ test('En 60 jugadores, las balas perdidas no dañan al recién llegado y atacar 
   fire(m, p, true)
   assert.ok(!protectedOnLanding(m, p))
   hurt(m, p, 20, bot)
-  assert.equal(p.hp, 80)
+  assert.ok(Math.abs(p.hp - (100 - 20 * 0.38)) < 1e-6)
   p.safeUntil = m.time + drop.protection
   m.selected = 0
   launch(m, xy(p.x, p.y + 40))
@@ -68,5 +68,5 @@ test('La protección caduca sola y las partidas sin avión mantienen el combate 
   assert.ok(!protectedOnLanding(m, m.player))
   const normal = new Match({ ...defaults, count: 2, flight: false }, 100)
   hurt(normal, normal.player, 10, normal.actors[1])
-  assert.equal(normal.player.hp, 90)
+  assert.ok(Math.abs(normal.player.hp - (100 - 10 * 0.38)) < 1e-6)
 })
