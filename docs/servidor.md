@@ -1,4 +1,4 @@
-# Frontline 7.6 · Servidor dedicado
+# Frontline 7.7 · Servidor dedicado
 
 El servidor aloja una sala privada por proceso y una ronda a la vez. Incluye la página del juego. Sirve para partidas informales entre amigos. Los servidores privados no conceden clasificación competitiva.
 
@@ -6,10 +6,41 @@ El servidor aloja una sala privada por proceso y una ronda a la vez. Incluye la 
 
 1. Instala Node.js 24 LTS en el equipo anfitrión y descomprime el ZIP en una carpeta con permisos de escritura. Las dependencias de ejecución están incluidas. Los demás jugadores solo necesitan un navegador.
 2. En Windows abre `Iniciar.cmd`. En macOS abre Terminal en la carpeta y ejecuta `sh Iniciar.command`. En Linux ejecuta `sh Iniciar.sh`. En los tres sistemas también funciona `node frontline.cjs config.json`.
-3. En el anfitrión abre [la sala local](http://127.0.0.1:3030/#sala), escribe tu nombre y pulsa **Unirme a la sala**. El botón **Desplegar** del menú principal inicia una partida individual sin conexión al servidor.
-4. Para detener el proceso pulsa Ctrl+C. Edita el JSON y reinicia para aplicar cambios. Guarda una copia de la base de datos con el proceso detenido si vas a actualizar el paquete.
+3. Abre el **enlace privado** que aparece en la terminal. Puedes repetirlo escribiendo `panel`. El navegador debe estar en el mismo equipo. Deja abierta la terminal mientras juegas.
+4. En **Configuración** elige un perfil, ajusta las reglas y pulsa **Guardar cambios**. En **Sala** elige **Esperar** para decidir tú cuándo empezar. **Inicio automático** vuelve a usar el mínimo de personas y la cuenta atrás.
+5. Pulsa **Abrir juego** o visita [la sala local](http://127.0.0.1:3030/#sala) con el puerto predeterminado. Escribe tu nombre y pulsa **Unirme a la sala**. El botón **Desplegar** del juego inicia una partida local independiente.
+6. Al alcanzar el mínimo, **Iniciar ronda** permite saltar la cuenta atrás. Para apagar el proceso escribe `salir` en la terminal o pulsa Ctrl+C. Cerrar la pestaña del panel deja el servidor funcionando.
 
-El archivo inicial escucha solo en el equipo anfitrión. En una red de confianza, cambia `host` por la IP privada del anfitrión o por `0.0.0.0` y permite el puerto TCP en el cortafuegos para esa red. Comparte la IP real con tus amigos, por ejemplo `http://192.168.1.20:3030/#sala`. Cada persona debe usar un navegador o perfil distinto. Para una partida privada puedes definir la variable de entorno `FRONTLINE_PASSWORD` antes de arrancar el proceso. No escribas la clave en la URL ni en el repositorio.
+Para actualizar desde 7.6, detén el proceso y guarda una copia de tu JSON y de la base SQLite. Descomprime el nuevo paquete en otra carpeta y copia allí tu perfil y sus datos, conservando las rutas. Se mantiene el protocolo de juego 3. El cliente 7.7 muestra los nuevos avisos del anfitrión.
+
+## Panel y consola
+
+El panel muestra el estado de la sala, las plazas ocupadas, los bots previstos, la memoria del proceso y el registro reciente. En Dominación también muestra el marcador y el control de las banderas. La tabla se limita a jugadores humanos. Puedes enviar un aviso o retirar a un jugador con el botón de su fila. El número de plaza cambia al volver a entrar en una sala nueva.
+
+**Configuración** escribe el perfil JSON con el que arrancó el proceso. Los perfiles rápidos cambian el modo, el nombre, la capacidad, el mínimo, los bots y el inicio en avión. Conservan las demás opciones. Guárdate una copia si quieres reutilizar el perfil original. **Restablecer** recupera los últimos valores guardados. Si editas el archivo desde otra aplicación, reinicia antes de guardar desde el panel.
+
+Los cambios se aplican en la sala de espera. Si ya empezó la partida, quedan pendientes hasta que termine o se anule la ronda. Los cambios de `host` y `port` se aplican tras reiniciar el proceso. La ruta de SQLite se configura en el archivo con el servidor detenido. La admisión y el inicio manual son temporales y se conservan entre rondas hasta reiniciar.
+
+La terminal y la vista **Consola** entienden las mismas órdenes de sala. Los números de plaza y de ronda de la tabla son ejemplos.
+
+| Orden | Efecto |
+| --- | --- |
+| `ayuda`, `estado`, `jugadores` | Consultar órdenes, reglas activas y plazas |
+| `esperar`, `auto` | Activar inicio manual o automático mientras se espera |
+| `iniciar` | Empezar con los presentes si se alcanza el mínimo |
+| `cerrar`, `abrir` | Controlar nuevas entradas y conservar las reconexiones |
+| `decir Listos en cinco` | Mostrar un aviso de hasta 60 caracteres |
+| `expulsar 2` | Retirar la plaza 2. Durante la ronda cuenta como abandono. La expulsión no impide entrar en rondas posteriores |
+| `anular 1` | Interrumpir la ronda 1 y desconectar a los participantes sin otorgar victoria. Se conservan los resultados ya registrados |
+| `perfil amigos` | Cargar y guardar un perfil rápido. Opciones disponibles `solo`, `amigos`, `completa` y `dominacion` |
+| `ajustar countdown 15` | Guardar un valor del JSON. Para opciones booleanas usa `true` o `false` |
+| `panel`, `salir` | Solo en la terminal, mostrar el enlace privado o detener el proceso |
+
+### Acceso privado
+
+El panel escucha únicamente en 127.0.0.1. Intenta usar el puerto 3031 y elige uno libre si está ocupado. `FRONTLINE_ADMIN_PORT` permite fijar otro puerto, usar `0` para elegir uno libre o `off` para desactivar el panel. Cuando se redirige la salida, el enlace solo se imprime al escribir `panel`. Cada arranque genera una credencial nueva y la pestaña la conserva durante su sesión. **No compartas el enlace privado, no publiques el puerto del panel ni lo incluyas en el proxy del juego.** Comparte solo la dirección de juego que termina en `/#sala`.
+
+Para jugar en una red local de confianza elige la IP privada del equipo en **Configuración → Dirección de escucha del juego**, guarda y reinicia. También puedes usar `0.0.0.0` para escuchar en todas las interfaces IPv4. Permite el puerto TCP del juego en el cortafuegos de esa red. Si el equipo tiene varias interfaces, verifica que tus amigos puedan acceder a la IP elegida. Un ejemplo de enlace de juego es `http://192.168.1.20:3030/#sala`. Cada jugador debe usar su propio navegador o perfil. Para proteger la sala, define la variable de entorno `FRONTLINE_PASSWORD` antes de arrancar. No incluyas la clave en la URL ni en el repositorio.
 
 ## Perfiles incluidos
 
@@ -89,4 +120,4 @@ El cliente envía movimiento, puntería, acciones y solicitudes de compra. El se
 
 Con Node.js 24 ejecuta `npm ci`, `npm run build` y `npm run server`. El código de desarrollo lee `server/config.json`. Para usar un archivo propio ejecuta `npx tsx server/index.ts server/local.json`. Genera la carpeta de distribución con `npm run server:build`. Distribuye solo los archivos de programa, ejemplo, licencias y cliente. Guarda las bases de datos y claves fuera del paquete.
 
-Ejecuta `npm test` para las pruebas del motor, protocolo y salas. Después de compilar, `npm run test:online` abre dos clientes Chromium, comprueba disparos independientes, salida, victoria y separación del historial. La prueba `npm run test:teams` comprueba la elección de sector, el resultado compartido y la clasificación de Dominación con dos clientes y diez bots. Las conexiones de prueba locales no miden la latencia de Internet.
+Después de generar el paquete, `npm run test:admin` arranca el servidor en una carpeta temporal, comprueba la separación de puertos y prueba los controles de sala con tres clientes. Ejecuta `npm test` para las pruebas del motor, protocolo y salas. Después de compilar, `npm run test:online` abre dos clientes Chromium, comprueba disparos independientes, salida, victoria y separación del historial. La prueba `npm run test:teams` comprueba la elección de sector, el resultado compartido y la clasificación de Dominación con dos clientes y diez bots. Las conexiones de prueba locales no miden la latencia de Internet.

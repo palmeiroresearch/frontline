@@ -1,0 +1,11 @@
+{
+  "index.html": "server/panel/index.html",
+  "panel.js": "server/panel/panel.js",
+  "panel.css": "server/panel/panel.css",
+  "bruma.webp": "src/art/bruma.webp",
+  "frontline.webp": "src/art/frontline.webp",
+  "anton.woff2": "node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2",
+  "barlow.woff2": "node_modules/@fontsource/barlow/files/barlow-latin-500-normal.woff2",
+  "condensed.woff2": "node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2",
+  "mono.woff2": "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2"
+}

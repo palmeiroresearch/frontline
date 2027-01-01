@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Frontline · Servidor dedicado</title>
+    <link rel="stylesheet" href="/panel.css" />
+    <script defer src="/panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <b aria-hidden="true"></b>FRONTLINE <span>Servidor dedicado<small id="version"></small></span>
+        </div>
+        <nav aria-label="Administración">
+          <button data-tab="room" aria-current="page"><i data-icon="grid"></i>Sala</button>
+          <button data-tab="settings"><i data-icon="sliders"></i>Configuración</button>
+          <button data-tab="console"><i data-icon="terminal"></i>Consola</button>
+        </nav>
+        <div id="connection" class="tag"><b></b><span>Conectando</span></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <p id="offline" role="alert" hidden></p>
+      <div id="app" hidden>
+        <p id="warning" hidden></p>
+        <section id="room" class="view columns">
+          <div class="stack">
+            <article>
+              <div class="banner" id="banner">
+                <div class="line">
+                  <span class="mode" id="mode"></span><span id="phase" class="phase"></span>
+                </div>
+                <h1 id="name"></h1>
+                <div id="detail"></div>
+                <div class="numbers">
+                  <div><small>Personas</small><strong id="humans"></strong></div>
+                  <div><small id="botLabel">Bots previstos</small><strong id="bots"></strong></div>
+                  <div><small id="goalLabel">Mínimo</small><strong id="target"></strong></div>
+                  <div><small id="clockLabel">Cuenta atrás</small><strong id="clock"></strong></div>
+                </div>
+              </div>
+              <div class="actions">
+                <button id="start" class="primary"><i data-icon="play"></i>Iniciar ronda</button>
+                <button id="manual"></button><button id="lock"></button>
+                <button id="abort" class="danger" hidden><i data-icon="stop"></i>Anular ronda</button>
+              </div>
+            </article>
+            <article>
+              <div class="heading">
+                <h2><i data-icon="users"></i>Jugadores <span class="chip" id="population"></span></h2>
+                <span class="dim" id="access"></span>
+              </div>
+              <div id="roster"></div>
+              <form id="broadcast" class="fieldrow">
+                <i data-icon="speaker"></i
+                ><input
+                  id="notice"
+                  maxlength="60"
+                  placeholder="Enviar un aviso a la sala…"
+                  required
+                  aria-label="Aviso para los jugadores"
+                  autocomplete="off"
+                /><button aria-label="Enviar aviso"><i data-icon="send"></i></button>
+              </form>
+            </article>
+          </div>
+          <div class="stack">
+            <article>
+              <div class="heading">
+                <h2><i data-icon="server"></i>Servidor</h2>
+                <button data-tab="settings" class="icon" aria-label="Editar configuración">
+                  <i data-icon="sliders"></i>
+                </button>
+              </div>
+              <div class="data">
+                <div>Tiempo activo<b id="uptime"></b></div>
+                <div>Memoria del proceso<b id="memory"></b></div>
+                <div>Frecuencia de red<b id="hz"></b></div>
+                <div>Clave de sala<b id="private"></b></div>
+              </div>
+              <div class="address">
+                <label for="address" id="linkLabel">Dirección de juego</label>
+                <div class="link">
+                  <input readonly id="address" /><button
+                    id="copy"
+                    aria-label="Copiar dirección de juego"
+                  >
+                    <i data-icon="copy"></i>
+                  </button>
+                </div>
+                <a id="play" target="_blank" rel="noopener noreferrer"
+                  >Abrir juego <i data-icon="external"></i
+                ></a>
+              </div>
+            </article>
+            <article class="logCard">
+              <div class="heading">
+                <h2><i data-icon="terminal"></i>Actividad</h2>
+                <button class="icon" data-tab="console" aria-label="Abrir consola">
+                  <i data-icon="expand"></i>
+                </button>
+              </div>
+              <div class="log" id="activity"></div>
+            </article>
+          </div>
+        </section>
+        <section id="settings" class="view" hidden>
+          <div class="toolbar">
+            <h1>Configuración</h1>
+            <span id="dirty"></span>
+          </div>
+          <p>
+            Selecciona un perfil o ajusta las reglas. Los cambios durante una ronda se aplican al
+            terminarla.
+          </p>
+          <form id="rules">
+            <div class="presets">
+              <button type="button" data-preset="solo">
+                <i data-icon="player"></i>En solitario<small>1 persona + bots · 40 plazas</small>
+              </button>
+              <button type="button" data-preset="amigos">
+                <i data-icon="users"></i>Con amigos<small>Desde 3 personas · Con bots</small>
+              </button>
+              <button type="button" data-preset="completa">
+                <i data-icon="grid"></i>Sala completa<small>40 personas · Sin bots</small>
+              </button>
+              <button type="button" data-preset="dominacion">
+                <i data-icon="flag"></i>Dominación<small>6 contra 6 · Con bots</small>
+              </button>
+            </div>
+            <div class="two">
+              <article>
+                <div class="heading">
+                  <h2><i data-icon="flag"></i>Partida</h2>
+                </div>
+                <div class="fields">
+                  <label class="full"
+                    >Nombre de la sala<input name="name" maxlength="48" required
+                  /></label>
+                  <label class="full"
+                    >Modo de juego<select name="mode">
+                      <option value="royale">Battle Royale · Isla Bruma</option>
+                      <option value="domination">Dominación · Dársena 09</option>
+                    </select></label
+                  >
+                  <label
+                    >Cupo total<input name="capacity" type="number" required min="1" max="60"
+                  /></label>
+                  <label
+                    >Mínimo de personas<input name="minHumans" type="number" required min="1"
+                  /></label>
+                  <label class="check full"
+                    ><input name="fillBots" type="checkbox" />Rellenar plazas libres con bots</label
+                  >
+                  <label
+                    >Dificultad<select name="skill">
+                      <option value="0">Recluta</option>
+                      <option value="1">Normal</option>
+                      <option value="2">Veterano</option>
+                      <option value="3">Élite</option>
+                    </select></label
+                  >
+                  <label
+                    >Cuenta atrás (s)<input required type="number" name="countdown" min="0" max="300"
+                  /></label>
+                  <label data-mode="royale"
+                    >Duración de zona (×)<input
+                      name="pace"
+                      type="number"
+                      min=".25"
+                      max="4"
+                      step="any"
+                      required
+                  /></label>
+                  <label data-mode="royale" class="check"
+                    ><input name="flight" type="checkbox" />Inicio en avión</label
+                  >
+                  <label data-mode="domination"
+                    >Meta de puntos<input name="scoreLimit" type="number" min="10" max="500" required
+                  /></label>
+                  <label data-mode="domination"
+                    >Duración (s)<input name="duration" type="number" min="30" max="900" required
+                  /></label>
+                </div>
+              </article>
+              <article>
+                <div class="heading">
+                  <h2><i data-icon="server"></i>Conexión</h2>
+                </div>
+                <div class="fields">
+                  <label class="full"
+                    >Dirección de escucha del juego<input
+                      required
+                      list="hosts"
+                      name="host"
+                      spellcheck="false"
+                  /></label>
+                  <datalist id="hosts">
+                    <option value="127.0.0.1">Solo este equipo</option>
+                    <option value="0.0.0.0">Todas las interfaces IPv4</option>
+                  </datalist>
+                  <label
+                    >Puerto del juego<input required type="number" name="port" min="1" max="65535"
+                  /></label>
+                  <label
+                    >Actualizaciones por segundo<select name="snapshotHz">
+                      <option>10</option>
+                      <option>12</option>
+                      <option>15</option>
+                      <option>20</option>
+                      <option>30</option>
+                    </select></label
+                  >
+                  <p class="full hint">
+                    127.0.0.1 limita el juego a este equipo. 0.0.0.0 escucha en todas las interfaces
+                    IPv4. Cambiar la dirección o el puerto requiere reiniciar el servidor.
+                  </p>
+                  <label
+                    >Reconexión (s)<input
+                      required
+                      type="number"
+                      min="0"
+                      max="180"
+                      name="reconnectSeconds"
+                  /></label>
+                  <label
+                    >Máximo de conexiones<input required type="number" max="300" name="maxConnections"
+                  /></label>
+                  <label class="full"
+                    >Orígenes web adicionales, uno por línea<textarea
+                      name="allowedOrigins"
+                      rows="2"
+                      placeholder="https://frontline.palmeiromed.com"
+                      spellcheck="false"
+                    ></textarea>
+                  </label>
+                </div>
+              </article>
+            </div>
+            <div class="save">
+              <div id="preview"></div>
+              <button type="button" id="reset">Restablecer</button
+              ><button class="primary" id="save"><i data-icon="save"></i>Guardar cambios</button>
+            </div>
+          </form>
+        </section>
+        <section id="console" class="view" hidden>
+          <div class="toolbar">
+            <h1>Consola</h1>
+            <button id="help">Ver órdenes</button>
+          </div>
+          <article>
+            <div class="log" id="history" role="log"></div>
+            <form id="cmd" class="fieldrow">
+              <i data-icon="terminal"></i
+              ><input
+                id="line"
+                aria-label="Orden"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="512"
+                placeholder="Escribe ayuda para ver las órdenes…"
+                required
+              /><button>Ejecutar</button>
+            </form>
+          </article>
+        </section>
+        <footer>
+          <span><i data-icon="shield"></i> Administración local</span><span id="foot"></span>
+        </footer>
+      </div>
+    </main>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2 id="question"></h2>
+        <p id="explain"></p>
+        <div class="actions">
+          <button value="cancel" autofocus>Cancelar</button
+          ><button value="yes" class="danger">Confirmar</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

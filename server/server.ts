@@ -151,6 +151,7 @@ export function createGame(config: Config, root: string, password = '') {
   }, 8)
   return {
     server,
+    room,
     close: () => {
       clearInterval(timer)
       for (const ws of wss.clients) ws.terminate()

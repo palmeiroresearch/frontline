@@ -1,4 +1,4 @@
-# Frontline 7.6 · Isla Bruma y Dársena 09
+# Frontline 7.7 · Isla Bruma y Dársena 09
 
 Juego de acción cenital para navegador. En **Battle Royale** gana el último superviviente de Isla Bruma. En **Frente táctico** tienes Dominación, donde dos equipos luchan por mantener los tres puntos de Dársena 09.
 
@@ -39,6 +39,10 @@ En entrenamiento empiezas con 25 000 créditos y todos los apoyos. Desactiva el 
 ### Partidas privadas
 
 El [servidor dedicado](docs/servidor.md) usa Node.js 24, WebSocket y SQLite. Incluye el mismo motor de partida que el juego individual. El anfitrión elige el cupo, el mínimo de personas, el relleno con bots, la dificultad, el vuelo, el ritmo y la espera para reconectar.
+
+En la versión 7.7 puedes configurar el servidor desde el navegador del anfitrión. Escribe `panel` en la terminal para ver el enlace privado. En **Sala** puedes esperar a tus amigos, iniciar una ronda, controlar el acceso, enviar avisos y ver el marcador en directo. **Configuración** incluye perfiles rápidos para ambos modos y guarda cambios para la siguiente ronda. **Consola** admite las órdenes de sala de la terminal. Comparte con los jugadores solo el enlace de juego que termina en `/#sala`.
+
+![Panel local de Frontline con tres participantes en Dominación](docs/servidor.jpg)
 
 Para una prueba en el mismo equipo ejecuta `npm ci`, `npm run build` y `npm run server`. Entra en [la sala](http://127.0.0.1:3030/#sala) desde dos perfiles de navegador. El archivo `server/config.json` escucha solo en el equipo local por defecto. La guía explica cómo alojar una sala para amigos y generar el paquete para Windows, macOS y Linux.
 
@@ -145,6 +149,7 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 | `src/audio/` | Tema del menú, banco de pasos y botones, viento, paracaídas, caza e impactos |
 | `src/view/` | Terreno, sprites, efectos, radar, HUD y audio |
 | `src/ui/` | Menús, controles y preferencias |
+| `server/panel/`, `server/admin.ts`, `server/control.ts` | Panel del anfitrión, acceso local, órdenes y configuración persistente |
 | `server/` | Sala, reloj de simulación, validación de mensajes, visibilidad y resultados en SQLite |
 | `src/net/`, `src/ui/online.ts` | Protocolo WebSocket, interpolación, acceso y espera |
 | `src/main.ts` | Ciclo del navegador, menús en vivo, extracción y reinicio |
@@ -158,6 +163,8 @@ npm test
 npm run bench
 npm run bench:domination
 npm run build
+npm run server:build
+npm run test:admin
 npm run test:online
 npm run test:teams
 npm run test:domination
@@ -169,7 +176,7 @@ npm run test:pwa
 
 La simulación `npm run bench:domination` juega 12 partidas por tamaño de sala con 6, 12, 16 y 24 bots. Mide victorias, duración, tiempo hasta la primera bandera propia y reapariciones por zona (base, A, B, C). Cuenta las que ocurren a menos de 280 unidades de un rival o con línea de tiro directa a menos de 960. Usa `npm run bench:domination -- 3` para reducir la muestra a tres partidas por tamaño.
 
-Las siete últimas pruebas usan Playwright. La de redespliegue comprueba la selección con teclado y pantalla táctil y la reasignación al perder un objetivo. Las de equipos y Dominación cubren una sala con dos clientes y bots, la clasificación en pantalla táctil, la persistencia del modo y el reintento tras una descarga incompleta. La prueba multijugador abre dos clientes y contrasta la victoria registrada con el historial local. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
+Las ocho últimas pruebas usan Playwright. La de administración arranca el paquete generado con un perfil temporal y comprueba la consola, el panel privado y tres clientes conectados. La de redespliegue comprueba la selección con teclado y pantalla táctil y la reasignación al perder un objetivo. Las de equipos y Dominación cubren una sala con dos clientes y bots, la clasificación en pantalla táctil, la persistencia del modo y el reintento tras una descarga incompleta. La prueba multijugador abre dos clientes y contrasta la victoria registrada con el historial local. La de controles inicia Vite y comprueba las combinaciones del ratón y los gestos multitáctiles en Chromium. La prueba PWA verifica la instalación, el arranque sin red y los cambios de versión. Con Chromium en otra ubicación define `CHROME_PATH` o instala el navegador con `npx playwright install chromium`. La variable opcional `CAPTURE_DIR` permite guardar capturas en una carpeta existente. La prueba de navegador sirve el HTML compilado por HTTP local, abre partidas y comprueba la reproducción de audio y los recursos integrados. Para probar un despliegue, define `FRONTLINE_URL` con su URL. La simulación del cambio de versión solo se ejecuta en el servidor local.
 
 Después de publicar, ejecuta `npm run test:access` para comprobar el dominio público con Chromium. La prueba simula 512 kbit/s y 180 ms de latencia, entra en la edición ligera y verifica que el diagnóstico de las tres direcciones mide la red incluso con la PWA activa. La simulación no reproduce la ruta de un proveedor concreto.
 

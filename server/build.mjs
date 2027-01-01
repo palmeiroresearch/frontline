@@ -48,3 +48,15 @@ for (const filename of ['Iniciar.sh', 'Iniciar.command']) {
 }
 await writeFile(path('Iniciar.cmd'), '@echo off\r\ncd /d "%~dp0"\r\nnode frontline.cjs %*\r\npause\r\n')
 console.log('Servidor disponible en ' + output)
+const assets = JSON.parse(await readFile('server/panel-assets.json', 'utf8'))
+await mkdir(path('panel'), { recursive: true })
+for (const [name, file] of Object.entries(assets)) await copyFile(file, path('panel/' + name))
+const fonts = ['anton', 'barlow', 'barlow-condensed', 'ibm-plex-mono']
+const licenses = await Promise.all(
+  fonts.map(
+    async (font) =>
+      font + '\n' + (await readFile('node_modules/@fontsource/' + font + '/LICENSE', 'utf8')),
+  ),
+)
+await writeFile(path('LICENSE-fuentes.txt'), licenses.join('\n'))
+console.log('Panel local disponible en el paquete.')

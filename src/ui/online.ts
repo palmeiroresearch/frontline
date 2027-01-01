@@ -34,7 +34,7 @@ export function online(start: (client: Connection, match: Match) => void, leave:
         '<p>Usa la dirección de un servidor de confianza. Tu perfil se guarda por servidor y navegador. La clave de sala no se guarda.</p>',
       cancel,
       false,
-      'Isla Bruma · Multijugador',
+      'Frontline · Multijugador',
     )
     const input = (id: string) => el(id) as HTMLInputElement
     input('nick').value = nick
@@ -94,13 +94,17 @@ export function online(start: (client: Connection, match: Match) => void, leave:
               if (!document.getElementById('roster')) {
                 show(
                   'Sala de espera',
-                  '<div class="banner"><b id="roomTitle"></b><p id="rules"></p></div><h3 id="ready" role="status"></h3><p id="roster"></p><button id="cancelJoin" class="secondary">Salir de la sala</button>',
+                  '<div class="banner"><b id="roomTitle"></b><p id="rules"></p></div><h3 id="ready" role="status"></h3><p id="hostNotice" hidden></p><p id="roster"></p><button id="cancelJoin" class="secondary">Salir de la sala</button>',
                   cancel,
                   false,
                   r.mode === 'domination' ? 'Dominación · Dársena 09' : 'Battle Royale · Isla Bruma',
                 )
                 el('cancelJoin').onclick = cancel
               }
+              el('panel').querySelector('.kicker')!.textContent =
+                r.mode === 'domination' ? 'Dominación · Dársena 09' : 'Battle Royale · Isla Bruma'
+              el('hostNotice').hidden = !r.notice
+              el('hostNotice').textContent = r.notice ? 'Anfitrión · ' + r.notice : ''
               el('roomTitle').textContent = r.name + ' · ' + r.count + ' / ' + r.capacity
               el('rules').textContent =
                 (r.mode === 'domination'
@@ -111,9 +115,11 @@ export function online(start: (client: Connection, match: Match) => void, leave:
                 ' · ' +
                 (r.fillBots ? 'Bots ' + difficulties[r.skill].toLowerCase() : 'Sin bots') +
                 ' · Mínimo ' +
-                r.minHumans
-              el('ready').textContent =
-                r.seconds === null
+                r.minHumans +
+                (r.locked ? ' · Admisión cerrada' : '')
+              el('ready').textContent = r.manual
+                ? 'Esperando al anfitrión'
+                : r.seconds === null
                   ? (r.minHumans - r.count === 1 ? 'Falta ' : 'Faltan ') +
                     (r.minHumans - r.count) +
                     ' para empezar'

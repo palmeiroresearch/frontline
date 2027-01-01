@@ -43,6 +43,9 @@ export interface Room {
   fillBots: boolean
   count: number
   seconds: number | null
+  manual?: boolean
+  locked?: boolean
+  notice?: string
   flight: boolean
   skill: number
   names: string[]
