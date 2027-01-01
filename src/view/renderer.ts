@@ -1,3 +1,4 @@
+import { drawSmoke, previewScreen } from './smoke'
 import { insideHall } from './landmarks'
 import { lighthouse } from '../game/landmarks'
 import { Particles } from './particles'
@@ -9,7 +10,7 @@ import { drawSwarm } from './swarm'
 import { AirstrikeArt, corridor } from './airstrike'
 import { clamp, dist, inside, mix, offset, random, TAU, xy, type Point } from '../core/math'
 import { size } from '../game/island'
-import { smokeRadius, target, visible } from '../game/combat'
+import { target, visible } from '../game/combat'
 import type { Match } from '../game/match'
 import { gear } from '../game/rules'
 import { prefs } from '../ui/lobby'
@@ -329,19 +330,8 @@ export class Renderer {
           mix(s.start.y, s.y, f) - Math.sin(f * Math.PI) * 24,
           6,
         )
-      } else if (s.kind === 2) {
-        const r = smokeRadius(s)
-        if (r > 0) {
-          circle(g, '#c6c8bede', s.x, s.y, r)
-          for (let i = 0; i < 14; i++)
-            glow(
-              g,
-              '#e7e6d6',
-              s.x + Math.cos(i + t * 0.17) * r * 0.62,
-              s.y + Math.sin(i + t * 0.17) * r * 0.61,
-              r * 0.76,
-            )
-        }
+      } else if (s.kind === 2 || s.kind === 7) {
+        if (show(s, s.kind === 2 ? 180 : 670)) drawSmoke(g, s, t, prefs.detail, a)
       } else if (s.kind === 6) drawSwarm(g, s, t, s)
       else if (s.kind === 5) corridor(g, s, s.angle, t, s)
       else this.area(s, s.kind, s.angle, false)
@@ -360,6 +350,7 @@ export class Renderer {
       r = gear[i].r,
       c = friendly ? '#fbcd72' : '#ff6336'
     if (i === 6) return drawSwarm(g, p, this.m.time)
+    if (i === 7) return previewScreen(g, p, angleRad, this.m.time)
     if (i === 5) return corridor(g, p, angleRad, this.m.time)
     place(g, p, angleRad)
     circle(g, c + '33', 0, 0, r)

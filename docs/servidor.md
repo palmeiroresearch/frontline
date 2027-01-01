@@ -1,4 +1,4 @@
-# Frontline 7.8 · Servidor dedicado
+# Frontline 7.9 · Servidor dedicado
 
 El servidor aloja una sala privada por proceso y una ronda a la vez. Incluye la página del juego. Sirve para partidas informales entre amigos. Los servidores privados no conceden clasificación competitiva.
 
@@ -11,7 +11,7 @@ El servidor aloja una sala privada por proceso y una ronda a la vez. Incluye la 
 5. Pulsa **Abrir juego** o visita [la sala local](http://127.0.0.1:3030/#sala) con el puerto predeterminado. Escribe tu nombre y pulsa **Unirme a la sala**. El botón **Desplegar** del juego inicia una partida local independiente.
 6. Al alcanzar el mínimo, **Iniciar ronda** permite saltar la cuenta atrás. Para apagar el proceso escribe `salir` en la terminal o pulsa Ctrl+C. Cerrar la pestaña del panel deja el servidor funcionando.
 
-Para actualizar desde 7.6 o 7.7, detén el proceso y guarda una copia de tu JSON y de la base SQLite. Descomprime el nuevo paquete en otra carpeta y copia allí tu perfil y sus datos, conservando las rutas. La versión 7.8 usa el protocolo 4 para las nuevas coordenadas de Bruma y el inventario. Actualiza también los clientes y comprueba que veas v7.8.0 en el menú. Para evitar diferencias en colisiones y botín, un cliente con un protocolo antiguo no puede entrar.
+Para actualizar desde 7.6 o 7.7, detén el proceso y guarda una copia de tu JSON y de la base SQLite. Descomprime el nuevo paquete en otra carpeta y copia allí tu perfil y sus datos, conservando las rutas. La versión 7.9 usa el protocolo 5 para las nuevas coordenadas de Bruma y el inventario. Actualiza también los clientes y comprueba que veas v7.9.0 en el menú. Para evitar diferencias en colisiones y botín, un cliente con un protocolo antiguo no puede entrar.
 
 El servidor controla el contenido de cada caja, la caída de los objetos, la recogida y el consumo de placas. Las tiendas y los contratos aparecen en el mapa. El resto del botín se envía por cambios según la proximidad del jugador y el edificio en que se encuentre. Dentro de los complejos se comprueba también la línea de visión. Al reconectar se reconstruye la lista desde el estado actual de la partida.
 

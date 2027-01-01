@@ -199,10 +199,10 @@ export function hud(
   )
   if (gun.reload) rect(g, orange, x, ay + 83, (w - x - 16) * (1 - gun.reload / guns[gun.id].reload), 3)
   if (!small && !touch) {
-    const d = Math.min(71, (w - 562) / 7)
+    const d = Math.min(71, (w - 562) / gear.length)
     if (d >= 39)
       gear.forEach((it, i) => {
-        const l = mid + d * (i - 3.5),
+        const l = mid + d * (i - gear.length / 2),
           active = m.selected === i
         rect(g, active ? orange : ink, l, h - 72, d - 3, 56)
         const c = a.inventory[i] ? (active ? '#121b1d' : '#fff5dc') : '#98a1a1'
@@ -210,7 +210,7 @@ export function hud(
         label(g, String(a.inventory[i]), l + d - 14, h - 57, 15, c)
         label(
           g,
-          ['FRAG', 'FLASH', 'HUMO', 'UAV', 'MORT.', 'AIRE', 'ENJ.'][i],
+          ['FRAG', 'FLASH', 'HUMO', 'UAV', 'MORT.', 'AIRE', 'ENJ.', 'VELO'][i],
           l + d / 2 - 2,
           h - 34,
           d < 48 ? 11 : 14,
@@ -278,7 +278,9 @@ export function hud(
     (a.heal
       ? 'CURANDO…'
       : m.selected >= 0
-        ? 'CLIC  /  ' + gear[m.selected].name.toUpperCase() + (m.selected === 5 ? '   [T] GIRAR' : '')
+        ? 'CLIC  /  ' +
+          gear[m.selected].name.toUpperCase() +
+          (m.selected === 5 || m.selected === 7 ? '   [T] GIRAR' : '')
         : o
           ? '[E]  ' + o.label.toUpperCase()
           : !a.car && m.vehicle(a)

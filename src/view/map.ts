@@ -187,11 +187,19 @@ export function drawMap(g: Ctx, m: Match, im: HTMLCanvasElement, w: number, h: n
       const b = pos(strike)
       circle(g, '#4bfff237', b.x, b.y, gear[6].r * scale)
       ring(g, '#72eddc', b.x, b.y, gear[6].r * scale, 2)
-    } else if (strike.kind === 5) {
+    } else if (strike.kind === 5 || strike.kind === 7) {
       place(g, pos(strike), strike.angle)
       g.lineCap = 'round'
       const r = halfRun * scale
-      line(g, '#ff442878', run.radius * 2 * scale, -r, 0, r, 0)
+      line(
+        g,
+        strike.kind === 7 ? '#b4e4eca8' : '#ff442878',
+        (strike.kind === 7 ? gear[7].r : run.radius) * 2 * scale,
+        -r,
+        0,
+        r,
+        0,
+      )
       line(g, '#fff9e7', 2, -r, 0, r, 0)
       poly(g, '#fff9e7', r + 5, 0, r - 4, -4, r - 4, 4)
       g.restore()

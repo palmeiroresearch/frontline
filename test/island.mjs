@@ -114,6 +114,20 @@ try {
     await capture(name)
   }
   assert.ok(await p.evaluate(() => m.loot.some((o) => o.drop) && m.player.guns[0].id > 0))
+  await p.evaluate(async () => {
+    const { launch } = await import('/src/game/combat.ts')
+    Object.assign(m.player, { x: 6080, y: 4864 })
+    m.selected = 2
+    launch(m, { x: 5860, y: 4970 })
+    m.selected = 7
+    m.rotation = -Math.PI / 12
+    launch(m, { x: 6130, y: 4765 })
+    m.strikes[0].age = 4
+    m.strikes[1].age = 1.04
+    m.time += 4
+  })
+  await p.waitForTimeout(550)
+  await capture('cortina')
   assert.deepEqual(errors, [])
   console.log('Terminal, hospital, estadio, aeródromo, mapa, partículas y botín OK')
 } finally {

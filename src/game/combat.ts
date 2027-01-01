@@ -1,10 +1,11 @@
+import { isSmoke, obscures, screen, smokeLife } from './smoke'
 import { plateCount } from './armor'
 import { scatter } from './loot'
 import { sameTeam, eliminated } from './domination'
 import { protectedOnLanding } from './descent'
 import { formation, swarm, updateSwarm } from './swarm'
-import { angle, clamp, dist, mix, offset, pointLine, type Point } from '../core/math'
-import type { Actor, Car, Item, Strike } from './model'
+import { angle, dist, mix, offset, type Point } from '../core/math'
+import type { Actor, Car, Item } from './model'
 import type { Match } from './match'
 import { run, impactAt } from './airstrike'
 import { gear, guns } from './rules'
@@ -178,12 +179,8 @@ export function bullets(m: Match, dt: number) {
     if (t <= 1 || s.life <= 0) m.shots.splice(i, 1)
   }
 }
-export function smokeRadius(s: Strike) {
-  return gear[2].r * clamp(Math.min(s.age, 14 - s.age), 0, 1)
-}
 export function visible(m: Match, a: Point, b: Point) {
-  for (const s of m.strikes)
-    if (s.kind === 2 && s.age > 0 && pointLine(s, a, b) < smokeRadius(s)) return false
+  for (const s of m.strikes) if (obscures(s, a, b)) return false
   return m.map.ray(a, b) > 1
 }
 export function target(m: Match, p: Point) {
@@ -216,12 +213,21 @@ export function launch(m: Match, p: Point) {
   m.selected = -1
   m.releaseFire = true
   if (i === 5) m.event('flyby', q, m.rotation)
-  if (i === 6) m.event('swarm', q)
+  if (i === 6 || i === 7) m.event('swarm', q)
   m.strikes.push({
     ...q,
     kind: i,
     flight: i === 6 ? formation(m, q) : undefined,
-    age: i === 6 ? -swarm.warning : i < 3 ? -0.83 : i === 5 ? -run.warning : -1.8,
+    age:
+      i === 7
+        ? -screen.warning
+        : i === 6
+          ? -swarm.warning
+          : i < 3
+            ? -0.83
+            : i === 5
+              ? -run.warning
+              : -1.8,
     owner: a,
     start: { x: a.x, y: a.y },
     angle: m.rotation,
@@ -246,11 +252,13 @@ export function strikes(m: Match, dt: number) {
         )
           a.blind = 2.8
     }
-    if (s.kind === 2) {
-      if (s.age < dt) m.event('smoke', s)
-      if (s.age < 14) continue
-    }
-    if (s.kind === 6) {
+    if (isSmoke(s.kind)) {
+      if (!s.count) {
+        m.event('smoke', s)
+        s.count++
+      }
+      if (s.age < smokeLife(s.kind)) continue
+    } else if (s.kind === 6) {
       if (!updateSwarm(m, s, (a, n) => hurt(m, a, n, s.owner))) continue
     } else if (s.kind > 3) {
       if (s.age < s.delay) continue

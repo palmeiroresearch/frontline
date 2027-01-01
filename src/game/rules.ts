@@ -120,12 +120,15 @@ export const gear = [
   { name: 'Mortero', key: '5', price: 2500, max: 1, r: 148 },
   { name: 'Ataque aéreo', key: '6', price: 4500, max: 1, r: 265 },
   { name: 'Enjambre', key: '7', price: 6000, max: 1, r: 300 },
+  { name: 'Cortina de humo', key: '8', price: 2000, max: 1, r: 82 },
 ]
+export const curtainId = 10 + guns.length - 1
 export const store = [
-  ...gear.map((g, i) => ({ label: g.name, cost: g.price, id: i })),
+  ...gear.slice(0, 7).map((g, i) => ({ label: g.name, cost: g.price, id: i })),
   { label: 'Placa de blindaje', cost: 250, id: 7 },
   { label: 'Munición', cost: 400, id: 8 },
   { label: 'Dos botiquines', cost: 500, id: 9 },
   ...guns.slice(1).map((w, i) => ({ label: w.name, cost: w.price, id: i + 10 })),
+  { label: gear[7].name, cost: gear[7].price, id: curtainId },
 ]
 export const STEP = 1 / 60

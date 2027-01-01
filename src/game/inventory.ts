@@ -1,6 +1,6 @@
 import { dist, inside, offset, type Point } from '../core/math'
 import type { Actor, Item } from './model'
-import { gear, guns, store, weapon, type Weapon } from './rules'
+import { curtainId, gear, guns, store, weapon, type Weapon } from './rules'
 import type { Match } from './match'
 import { scatter, settled } from './loot'
 import { maxArmor, plate } from './armor'
@@ -149,6 +149,7 @@ export function canBuy(m: Match, id: number) {
   const p = m.player,
     s = store[id]
   if (!s || !m.shopping || p.cash < s.cost || m.finished) return false
+  if (id === curtainId) return p.inventory[7] < gear[7].max
   if (id < 7) return p.inventory[id] < gear[id].max
   if (id === 7) return p.armor < maxArmor
   if (id >= 10) return !p.guns.some((w) => w?.id === id - 9)
@@ -162,6 +163,7 @@ export function buy(m: Match, id: number) {
   if (id === 7) addPlate(m, p)
   if (id === 8) p.current.stock += 3 * guns[p.current.id].mag
   if (id === 9) p.med += 2
-  if (id >= 10) equip(p, weapon(id - 9), m)
+  if (id === curtainId) p.inventory[7]++
+  else if (id >= 10) equip(p, weapon(id - 9), m)
   m.event('pickup', p)
 }

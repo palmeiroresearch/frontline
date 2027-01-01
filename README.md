@@ -1,4 +1,4 @@
-# Frontline 7.8 · Isla Bruma y Dársena 09
+# Frontline 7.9 · Isla Bruma y Dársena 09
 
 Juego de acción cenital para navegador. En **Battle Royale** gana el último superviviente de Isla Bruma. En **Frente táctico** tienes Dominación, donde dos equipos luchan por mantener los tres puntos de Dársena 09.
 
@@ -56,7 +56,7 @@ Puedes configurar el servidor desde el navegador del anfitrión. Escribe `panel`
 
 Para una prueba en el mismo equipo ejecuta `npm ci`, `npm run build` y `npm run server`. Entra en [la sala](http://127.0.0.1:3030/#sala) desde dos perfiles de navegador. El archivo `server/config.json` escucha solo en el equipo local por defecto. La guía explica cómo alojar una sala para amigos y generar el paquete para Windows, macOS y Linux.
 
-Actualiza cliente y servidor juntos a 7.8 (protocolo 4). El servidor valida las órdenes y calcula los resultados. El menú **Estadísticas** muestra las partidas locales y permite consultar por separado el historial de cada servidor. El entrenamiento queda excluido. No existe todavía clasificación por habilidad.
+Actualiza cliente y servidor juntos a 7.9 (protocolo 5). El servidor valida las órdenes y calcula los resultados. El menú **Estadísticas** muestra las partidas locales y permite consultar por separado el historial de cada servidor. El entrenamiento queda excluido. No existe todavía clasificación por habilidad.
 
 ### Elegir dónde aterrizar
 
@@ -129,6 +129,11 @@ En pantalla táctil arrastra el pulgar izquierdo para moverte y el derecho para 
 ![Ruta de vuelo, veinte distritos y zona de cierre](docs/despliegue.jpg)
 
 ### Combate y recursos
+
+**Cortina de humo**. Pulsa 8, apunta y gira la línea con T antes de lanzar. Siete drones cubren el corredor de forma escalonada. Cada emisor dura 16 segundos. La granada de humo (X) dura 14 segundos. Ambos impiden ver a través de la nube y dificultan la adquisición de objetivos del enjambre. Las balas siguen atravesando el humo.
+
+![Despliegue de una cortina de humo](docs/cortina.jpg)
+
 
 - Hay 110 cofres en interiores y 40 en puntos de interés al aire libre. Queda un suministro suelto por distrito. La primera caja equipa un arma principal. Las siguientes dejan armas que puedes recoger con E. Los suministros se recogen al pasar cerca una vez que han caído.
 - Un cofre normal contiene 500 créditos y suministros variables. Uno de élite garantiza 1250 créditos, un botiquín y una placa además del arma. El blindaje tiene tres segmentos y absorbe el 62 % del daño hasta agotarse. Aterrizas con un segmento. Una placa suma un tercio del máximo de 100. Si ya estás al máximo, las placas quedan en el suelo.

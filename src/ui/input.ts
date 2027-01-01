@@ -131,6 +131,7 @@ export class Controls {
       ['Digit5', 'Mort.'],
       ['Digit6', 'Aire'],
       ['Digit7', 'Dron'],
+      ['Digit8', 'Cortina'],
       ['KeyC', 'Desliz.'],
       ['KeyT', 'Girar'],
     ]) {

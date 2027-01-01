@@ -74,7 +74,7 @@ function sites(map: Island, points: Point[], sector: number) {
 }
 function hazard(m: Match, p: Point, a: Actor) {
   for (const s of m.strikes) {
-    if (s.kind === 2 || (s.owner !== a && s.owner.team === a.team)) continue
+    if (s.kind === 2 || s.kind === 7 || (s.owner !== a && s.owner.team === a.team)) continue
     if (s.kind === 5) {
       for (let i = s.count; i < run.count; i++)
         if (dist2(p, impactAt(s, s.angle, i)) < (run.radius + 65) ** 2) return true

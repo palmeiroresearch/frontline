@@ -97,7 +97,7 @@ export class Actor {
   shotAt = -10
   hitAt = -10
   hitFrom = 0
-  inventory = [1, 0, 1, 0, 0, 0, 0]
+  inventory = [1, 0, 1, 0, 0, 0, 0, 0]
   guns: (Weapon | null)[] = [null, weapon(0)]
   slot = 1
   get current() {

@@ -52,7 +52,7 @@ function decide(m: Match, a: Actor) {
     a.seen = { x: a.target.x, y: a.target.y }
     a.memory = 2.6
   }
-  const danger = m.strikes.find((s) => s.kind !== 2 && dist2(s, a) < 160 ** 2)
+  const danger = m.strikes.find((s) => s.kind !== 2 && s.kind !== 7 && dist2(s, a) < 160 ** 2)
   const retreat = !m.dom && (dist(z, a) > z.r - 70 || (z.closing && dist(a, z.next) > z.next.r + 55))
   if (a.car && (a.target || !retreat || a.stuck > 0.35)) m.toggleCar(a)
   if (!a.car && retreat && !a.target && dist(a, z) > 500 && a.stuck < 0.2 && m.vehicle(a)) m.toggleCar(a)

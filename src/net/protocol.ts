@@ -2,7 +2,7 @@ import type { items } from '../../server/snapshot'
 import type { Options, Mode } from '../game/rules'
 import type { snapshot } from '../../server/snapshot'
 
-export const protocol = 4
+export const protocol = 5
 export const commands = [
   'Space',
   'KeyR',
@@ -21,6 +21,7 @@ export const commands = [
   'Digit5',
   'Digit6',
   'Digit7',
+  'Digit8',
   'Escape',
 ]
 export type Frame = ReturnType<typeof snapshot>

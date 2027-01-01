@@ -1,3 +1,4 @@
+import { obscures } from './smoke'
 import { angle, clamp, dist, mix, offset, TAU, xy, type Point } from '../core/math'
 import type { Strike, Actor } from './model'
 import type { Match } from './match'
@@ -55,10 +56,7 @@ function exposed(m: Match, s: Strike, a: Mark) {
     (!('flight' in a) || (a.flight === 'ground' && a.safeUntil <= m.time)) &&
     dist(a, s) <= gear[6].r &&
     !m.map.room(a) &&
-    !m.strikes.some(
-      (q) =>
-        q.kind === 2 && q.age > 0 && dist(q, a) < gear[2].r * clamp(Math.min(q.age, 14 - q.age), 0, 1),
-    )
+    !m.strikes.some((q) => obscures(q, a, a))
   )
 }
 export function updateSwarm(m: Match, s: Strike, damage: (a: Actor, n: number) => void) {

@@ -27,7 +27,7 @@ function airframe() {
   return g.canvas
 }
 const body = airframe()
-function drone(g: Ctx, p: Point, a: number, t: number, f = 0) {
+export function drone(g: Ctx, p: Point, a: number, t: number, f = 0) {
   circle(g, '#0c171953', p.x + 14 * (1 - f), p.y + 25 * (1 - f), 13 - 6 * f)
   place(g, p, a)
   g.scale(1 - f * 0.52, 1 - f * 0.52)
