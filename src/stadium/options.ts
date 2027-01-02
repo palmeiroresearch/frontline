@@ -49,6 +49,10 @@ export function icon(id: keyof typeof icons, label: string) {
 export const coarse = matchMedia('(pointer:coarse)').matches
 const profiles = ['Mínimo', 'Bajo', 'Medio', 'Alto', 'Ultra']
 const definitions = {
+  elevation: ['Ángulo de cámara', ['Bajo · 28°', 'Clásico · 39°', 'Táctico · 51°'], [1, 1, 1, 1, 1]],
+  cover: ['Tras obstáculos', ['Natural', 'Silueta ámbar', 'Apertura local'], [1, 1, 1, 1, 1]],
+  tracking: ['Seguimiento', ['Rápido', 'Suave', 'Fluido'], [1, 1, 1, 1, 1]],
+  shake: ['Sacudida de cámara', ['Desactivada', 'Leve', 'Normal'], [0, 0, 1, 1, 1]],
   scale: ['Escala de resolución', ['50 %', '65 %', '80 %', '100 %', '125 %', '150 %'], [1, 2, 3, 3, 4]],
   fps: ['Límite de FPS', ['24', '30', '45', '60', '90', '120', 'Sin límite'], [1, 1, 3, 3, 6]],
   adaptive: ['Resolución dinámica', ['No', 'Sí'], [1, 1, 1, 0, 0]],
@@ -73,6 +77,7 @@ function read() {
   const low = coarse || navigator.hardwareConcurrency <= 4
   const ram = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
   const q = preset(ram && ram <= 2 ? 0 : low ? 1 : 2)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) q.shake = 0
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? '{}')
     for (const k of keys)
@@ -95,7 +100,7 @@ export function settings() {
     icon('help', 'Controles'),
     icon('audio', 'Sonido'),
     icon('full', 'Pantalla completa'),
-    icon('config', 'Calidad gráfica'),
+    icon('config', 'Cámara y gráficos'),
   )
   get('full').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen()
@@ -134,7 +139,7 @@ export function settings() {
     )
   }
   get('config').onclick = () => {
-    show('Calidad gráfica')
+    show('Cámara y gráficos')
     const form = document.createElement('form')
     function select(id: string, title: string, labels: readonly (string | number)[]) {
       const row = document.createElement('label')
@@ -147,11 +152,14 @@ export function settings() {
       return sel
     }
     const profile = select('profile', 'Perfil', [...profiles, 'Personalizado'])
+    const camera = ['elevation', 'tracking', 'shake', 'cover']
     const inputs = keys.map((k) => select(k, definitions[k][0] as string, definitions[k][1] as string[]))
     const load = (q: Options) => inputs.forEach((s, i) => (s.selectedIndex = q[keys[i]]))
+    const resetNeeded = () =>
+      inputs.some((s, i) => !camera.includes(keys[i]) && s.selectedIndex !== quality[keys[i]])
     const match = () => {
       const n = profiles.findIndex((_, i) =>
-        inputs.every((s, j) => s.selectedIndex === preset(i)[keys[j]]),
+        inputs.every((s, j) => camera.includes(keys[j]) || s.selectedIndex === preset(i)[keys[j]]),
       )
       profile.selectedIndex = n < 0 ? 5 : n
     }
@@ -159,20 +167,38 @@ export function settings() {
     match()
     for (const s of inputs) s.onchange = match
     profile.onchange = () => {
-      if (profile.selectedIndex < 5) load(preset(profile.selectedIndex))
+      if (profile.selectedIndex < 5) {
+        const data = preset(profile.selectedIndex)
+        keys.forEach((k, i) => {
+          if (camera.includes(k)) data[k] = inputs[i].selectedIndex
+        })
+        load(data)
+      }
     }
     form.insertAdjacentHTML(
       'beforeend',
-      '<p>Aplicar reinicia este ejercicio. El nivel de detalle no modifica coberturas ni visibilidad a través del humo.</p><button id="apply" class="cta">Aplicar y reiniciar</button>',
+      '<p>Puedes ajustar la cámara sin reiniciar. Cambiar la calidad gráfica reinicia el ejercicio.</p><button id="apply" class="cta">Aplicar</button>',
     )
+    form.addEventListener('change', () => {
+      get('apply').textContent = resetNeeded() ? 'Aplicar y reiniciar' : 'Aplicar'
+    })
     form.onsubmit = (e) => {
       e.preventDefault()
-      inputs.forEach((s, i) => (quality[keys[i]] = s.selectedIndex))
+      const restart = resetNeeded()
+      const next = { ...quality }
+      inputs.forEach((s, i) => (next[keys[i]] = s.selectedIndex))
       try {
-        localStorage.setItem(key, JSON.stringify(quality))
-        location.reload()
+        localStorage.setItem(key, JSON.stringify(next))
       } catch {
-        get('apply').textContent = 'Almacenamiento bloqueado'
+        if (restart) {
+          get('apply').textContent = 'Almacenamiento bloqueado'
+          return
+        }
+      }
+      if (restart) location.reload()
+      else {
+        Object.assign(quality, next)
+        dialog.close()
       }
     }
     dialog.append(form)

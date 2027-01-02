@@ -29,7 +29,11 @@ Explora la entrada, la terraza y el césped. **Iniciar ejercicio** o el primer d
 | Acercar y alejar | Rueda o teclas + y − |
 | Ajustar calidad | Esc o botón de ajustes |
 
-En pantalla táctil, arrastra a la izquierda para moverte y a la derecha para apuntar. Mantén el gatillo para disparar. **Calidad gráfica** permite ajustar doce parámetros y guardar la selección en el dispositivo. Aplicar cambios reinicia el ejercicio. Los teléfonos arrancan en Bajo o Mínimo.
+En pantalla táctil, arrastra a la izquierda para moverte y a la derecha para apuntar. Mantén el gatillo para disparar. Con el ratón, mantén el botón derecho y dispara con el izquierdo. La cámara se acerca al punto que señalas. Una marca blanca confirma un impacto visible y la naranja una baja. La barra bajo la munición indica cuánto falta para terminar la recarga. Cambiar de arma la cancela.
+
+En **Cámara y gráficos** puedes cambiar la inclinación (28°, 39° o 51°), el seguimiento y la sacudida sin reiniciar el ejercicio. La vista clásica es la predeterminada. Los cinco perfiles gráficos y sus doce parámetros se guardan en el dispositivo. Aplicar cambios de calidad reinicia el ejercicio. Los teléfonos arrancan en Bajo o Mínimo. Estos perfiles omiten las vainas y desactivan la sacudida de inicio. El ajuste de partículas controla las chispas y las vainas, sin modificar la precisión ni el daño.
+
+En **Cámara y gráficos → Tras obstáculos** puedes comparar tres vistas sin reiniciar. En todas ellas los vehículos y las barreras tapan la parte del personaje que queda detrás. **Natural** conserva toda la geometría. **Silueta ámbar** (opción inicial) marca solo la parte oculta del operador local cuando un obstáculo alto tapa el torso. **Apertura local** recorta la superficie que se interpone entre la cámara y el operador para mostrar el suelo y el paso. El recorte del túnel se mantiene en los tres casos. Estas ayudas no cambian las colisiones, el daño ni lo que comunica el servidor sobre los guardias.
 
 Con `npm run dev` abre `/3d.html`. El comando `npm run build:stadium` genera el cliente web y el archivo independiente `portable/3d.html` para abrir sin red. La compilación normal incluye este paso. Para probar el servidor, genera también el paquete con `npm run server:build` y ejecuta `npm run test:stadium`. Consulta la [guía de práctica remota](docs/servidor.md).
 

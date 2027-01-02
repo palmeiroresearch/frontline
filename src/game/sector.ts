@@ -120,9 +120,10 @@ export function crossing(a: Vec, b: Vec, o: ReturnType<typeof solid>) {
   }
   return enter
 }
-export function obstructed(a: Vec, b: Vec) {
+// El trazado de cámara omite defensas bajas. La simulación siempre usa todos los sólidos.
+export function obstructed(a: Vec, b: Vec, minTop = -Infinity) {
   let t = Infinity
-  for (const o of blocks) t = Math.min(t, crossing(a, b, o))
+  for (const o of blocks) if (o.y + o.h >= minTop) t = Math.min(t, crossing(a, b, o))
   return t
 }
 export const eye = (p: Vec) => position(p.x, p.y + 1.49, p.z)

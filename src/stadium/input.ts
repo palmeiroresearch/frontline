@@ -1,7 +1,8 @@
 import { commands, control, type Frame } from '../game/practice'
 import { clamp } from '../core/math'
 import { get, icon, coarse } from './options'
-import { forward, side, type View } from './view'
+import { forward, side } from './camera'
+import type { View } from './view'
 export class Input {
   state = control()
   private ids = new Map<number, { x: number; y: number; left: boolean; fire: boolean }>()
@@ -9,7 +10,7 @@ export class Input {
   private queued = false
   private dx = 0
   private dz = 0
-  private cursor = { x: innerWidth * 0.55, y: innerHeight * 0.46 }
+  cursor = { x: innerWidth * 0.55, y: innerHeight * 0.46 }
   private drag = false
   private fire = false
   private sprint = false
@@ -22,7 +23,7 @@ export class Input {
     const run = (k: string) => {
       if (commands.includes(k) && !this.state.actions.includes(k)) this.state.actions.push(k)
     }
-    const zoom = (v: number) => (view.zoom = clamp(view.zoom + v, 6.4, 21))
+    const zoom = (v: number) => (view.zoom = clamp(view.zoom + v, 3.2, 21))
     const board = get('touch')
     board.append(
       icon('fire', 'Disparar'),
@@ -188,7 +189,7 @@ export class Input {
     this.cursor.y = clamp(this.cursor.y, 4, innerHeight - 4)
     let { x: mx, y: my } = this.cursor
     if (coarse && this.drag) {
-      const p = this.view.project(f.player)
+      const p = this.view.project({ ...f.player, y: f.player.y + 1.49 })
       mx += p.x - innerWidth * 0.5
       my += p.y - innerHeight * 0.57
     }
@@ -199,6 +200,7 @@ export class Input {
   }
   consume() {
     this.queued = false
+    this.state.fire = this.fire
     this.state.actions = []
   }
 }

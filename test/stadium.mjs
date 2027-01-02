@@ -30,15 +30,24 @@ try {
     page.on('pageerror', (e) => errors.push(e.message))
     page.setDefaultTimeout(45000)
     if (offline) await page.setContent(readFileSync('portable/3d.html', 'utf8'))
-    else await page.goto(base + '/3d?servidor')
+    else {
+      await page.addInitScript(() =>
+        localStorage.setItem('frontline.stadium.preferences', JSON.stringify({ shadows: 0, shake: 0 })),
+      )
+      await page.goto(base + '/3d?servidor')
+    }
     await page.waitForSelector('[data-ready="yes"]', { state: 'attached' })
     await page.waitForTimeout(620)
     await capture(page, mode)
     if (offline) {
       await page.tap('#KeyQ')
       await page.waitForFunction(() => document.getElementById('gun').textContent === 'VÍBORA')
+      await page.tap('#focus')
+      assert.ok(await page.locator('#focus').evaluate((b) => b.classList.contains('pressed')))
       await page.tap('#fire')
       await page.waitForFunction(() => parseInt(document.querySelector('#stock b')?.textContent) < 15)
+      await page.tap('#KeyR')
+      await page.waitForSelector('#reloading')
       await page.tap('#config')
       await page.selectOption('#profile', '0')
       assert.equal(await page.inputValue('#shadows'), '0')
@@ -49,7 +58,34 @@ try {
       await page.waitForFunction(() => document.getElementById('gun').textContent === 'VÍBORA')
       await page.keyboard.press('x')
       await page.waitForFunction(() => document.getElementById('bag').textContent.includes('HUMO ×1'))
-      await page.click('#launch')
+      await page.click('#config')
+      await page.selectOption('#elevation', '0')
+      await page.selectOption('#tracking', '2')
+      await page.selectOption('#cover', '2')
+      await page.click('#apply')
+      await page.waitForSelector('#panel', { state: 'hidden' })
+      assert.equal(
+        await page.evaluate(
+          () => JSON.parse(localStorage.getItem('frontline.stadium.preferences')).cover,
+        ),
+        2,
+      )
+      assert.match(await page.innerText('#bag'), /HUMO ×1/)
+      assert.equal(await page.innerText('#gun'), 'VÍBORA')
+      await page.mouse.move(651, 254)
+      await page.mouse.down({ button: 'right' })
+      await page.mouse.down({ button: 'left' })
+      await page.waitForFunction(() => parseInt(document.querySelector('#stock b')?.textContent) < 15)
+      await page.mouse.up({ button: 'left' })
+      await page.waitForFunction(
+        () => document.querySelector('#sight').style.getPropertyValue('--gap') === '3px',
+      )
+      await page.mouse.up({ button: 'right' })
+      // El servidor puede completar la recarga entre dos imágenes en una GPU lenta.
+      const stock = await page.evaluate(() => document.querySelector('#stock').textContent)
+      await page.keyboard.press('r')
+      await page.waitForFunction(() => document.querySelector('#stock b')?.textContent === '15')
+      assert.notEqual(await page.innerText('#stock'), stock)
       await page.waitForSelector('#score')
       await capture(page, 'smoke')
     }

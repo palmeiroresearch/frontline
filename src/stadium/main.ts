@@ -19,7 +19,7 @@ async function main() {
   let last = 0,
     frames = 0,
     start = 0
-  view.focus(game.frame.player, false, 0, true)
+  view.focus(game.frame, false, input.cursor, 0)
   function tick(now: number) {
     requestAnimationFrame(tick)
     const target = fps()
@@ -28,9 +28,9 @@ async function main() {
     last = now
     game.update(now, dt, input)
     const f = game.frame
-    view.focus(f.player, input.state.ads, dt)
+    view.focus(f, input.state.ads, input.cursor, dt)
     view.draw(f)
-    hud(f)
+    hud(f, input.state.ads)
     effects.update(f)
     frames++
     if (now - start > 2400) {

@@ -199,24 +199,54 @@ button.cta:hover {
   color: white;
   background: radial-gradient(circle, currentColor 0 1px, transparent 2px);
 }
-#sight:before,
-#sight:after {
-  content: '';
+#sight i {
   position: absolute;
-  top: 12px;
-  left: 0;
-  width: 10px;
-  color: inherit;
+  width: 7px;
   height: 2px;
-  background: linear-gradient(to right, currentColor 70%, transparent 70%);
-  box-shadow: 17px 0 currentColor;
+  left: 13px;
+  top: 12px;
+  background: currentColor;
+  transform-origin: 0 center;
+  transform: rotate(var(--angle, 0deg)) translateX(var(--gap, 5px));
 }
-#sight:after {
-  transform: rotate(90deg);
-  transform-origin: 13px center;
+#sight i:nth-child(2) {
+  --angle: 90deg;
+}
+#sight i:nth-child(3) {
+  --angle: 180deg;
+}
+#sight i:nth-child(4) {
+  --angle: 270deg;
 }
 #sight.lock {
-  color: #ff6716;
+  color: #ff9c3c;
+}
+#confirm {
+  position: absolute;
+  inset: -3px;
+  transform: rotate(45deg);
+  background:
+    linear-gradient(#fff, #fff) center/100% 2px no-repeat,
+    linear-gradient(#fff, #fff) center/2px 100% no-repeat;
+  mask: radial-gradient(transparent 6px, #000 7px);
+}
+#confirm.kill {
+  inset: -7px;
+  background:
+    linear-gradient(#ff5a1c, #ff5a1c) center/100% 3px no-repeat,
+    linear-gradient(#ff5a1c, #ff5a1c) center/3px 100% no-repeat;
+}
+#reloading {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--orange);
+  transform-origin: left;
+}
+#ammo.low #stock b {
+  color: #ff8040;
 }
 #vitals,
 #ammo {

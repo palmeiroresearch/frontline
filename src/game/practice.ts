@@ -57,7 +57,16 @@ const soldier = (id: number, x: number, y: number, z: number, yaw: number) => ({
   last: -10,
 })
 export type Person = ReturnType<typeof soldier>
-export type Shot = { id: number; from: Vec; to: Vec; hit: boolean; time: number }
+export type Shot = {
+  id: number
+  from: Vec
+  to: Vec
+  hit: boolean
+  kill: boolean
+  gun: number
+  impact: boolean
+  time: number
+}
 export type Mist = Vec & { age: number }
 export const cloudSize = (m: Mist) => radius(2, m.age) / unit
 const crate = position(cache.x, 0, cache.z)
@@ -72,7 +81,7 @@ function walk(p: Person, x: number, z: number) {
   move(p, x * STEP, z * STEP)
   const d = distance(p, before)
   p.pace = clamp((d / STEP) * 0.23, 0, 1)
-  p.phase = (p.phase + d * 2.69) % (2 * Math.PI)
+  p.phase = (p.phase + d * (d / STEP > 6 ? 1.88 : 2.46)) % (2 * Math.PI)
 }
 export class Practice {
   player = soldier(0, -1, 0, 7.4, 2.74)
@@ -112,9 +121,10 @@ export class Practice {
   // Las posiciones de los guardias tras una pared o en humo no se envían.
   frame() {
     const p = this.player
+    const actors = this.guards.filter((b) => b.hp > 0 && this.sight(p, b))
     return {
       player: p,
-      actors: this.guards.filter((b) => b.hp > 0 && this.sight(p, b)),
+      actors,
       kills: this.guards.filter((b) => b.hp <= 0).length,
       gun: this.gear[this.equipped],
       armor: this.armor,
@@ -126,7 +136,7 @@ export class Practice {
       mode: this.mode,
       hurt: this.hurt,
       healed: this.healed,
-      shots: this.shots,
+      shots: this.shots.filter((s) => !s.id || actors.some((a) => a.id === s.id)),
       mist: this.mist,
     }
   }
@@ -144,7 +154,8 @@ export class Practice {
       a.y + Math.sin(v) * range,
       a.z + Math.cos(u) * range * Math.cos(v),
     )
-    let t = Math.min(1, obstructed(a, b), b.y < 0 ? a.y / (a.y - b.y) : 1),
+    const wall = Math.min(1, obstructed(a, b), b.y < 0 ? a.y / (a.y - b.y) : 1)
+    let t = wall,
       victim: Person | undefined
     for (const enemy of foes) {
       if (enemy.hp <= 0) continue
@@ -164,7 +175,18 @@ export class Practice {
       victim.hp = Math.max(0, victim.hp - damage)
     }
     p.last = this.clock
-    this.shots.push({ id: p.id, from: a, to: along(a, b, t), hit: !!victim, time: this.clock })
+    // Una bala puede cruzar el humo, pero su traza no delata la posición de un rival oculto.
+    const hidden = victim && p.id === 0 && !this.sight(p, victim)
+    this.shots.push({
+      id: p.id,
+      from: a,
+      to: along(a, b, hidden ? wall : t),
+      hit: !!victim && !hidden,
+      kill: victim?.hp === 0 && !hidden,
+      gun: p.id ? 1 : this.equipped,
+      impact: (hidden ? wall : t) < 1,
+      time: this.clock,
+    })
   }
   step(c: Command) {
     const p = this.player

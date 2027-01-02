@@ -39,7 +39,6 @@ export class Session {
     if (now < this.next || this.socket.bufferedAmount > 32768) return
     this.next = now + 1000 / this.hz
     const frame = this.game.frame()
-    frame.shots = frame.shots.filter((s) => !s.id || frame.actors.some((b) => b.id === s.id))
     this.socket.send(JSON.stringify({ type: 'training', frame }))
   }
 }

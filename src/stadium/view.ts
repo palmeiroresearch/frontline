@@ -1,13 +1,16 @@
 import * as T from 'three'
 import { ground } from './ground'
 import { stadium, trees, perimeter } from './park'
+import { Occlusion } from './occlusion'
+import { Fire } from './fire'
 import { Operator } from './operator'
 import { props } from './props'
 import { quality as q, resolution, coarse } from './options'
-import { type Frame, type Command, cloudSize, type Person } from '../game/practice'
+import { type Frame, type Command, cloudSize } from '../game/practice'
 import { clamp, random } from '../core/math'
 import { mouth, type Vec, eye } from '../game/sector'
 import { paint } from './geometry'
+import { Tracking, side, forward } from './camera'
 
 const xyz = (p: Vec) => new T.Vector3(p.x, p.y, p.z)
 // Una sola textura de densidad para todos los emisores, generada al lanzar el primer humo.
@@ -34,9 +37,6 @@ function puff() {
   })
   return ash
 }
-const basis = 0.445
-export const side = Math.sin(basis),
-  forward = Math.cos(basis)
 export class View {
   private renderer: T.WebGLRenderer
   private scene = new T.Scene()
@@ -46,13 +46,12 @@ export class View {
   private loot: T.Group
   private camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 240)
   private pos = new T.Vector3()
-  private distance = 12
-  private people = [0, 1, 2, 3].map((i) => new Operator(i > 0))
+  private tracking = new Tracking()
+  private slope = 1
+  private people = [0, 1, 2, 3].map((i) => new Operator(i > 0, !i && q.shadows >= 2 && !!q.contact))
   private dust: T.Sprite[] = []
-  private trails: T.Line[] = []
-  private sparks = new T.BufferGeometry()
-  private dots = new Float32Array(3 * 256)
-
+  private fire = new Fire(this.objects)
+  private occlusion: Occlusion
   private dirty = true
   private scale = resolution()
   private cut = false
@@ -101,6 +100,7 @@ export class View {
     if (q.trees) trees(this.root, [0, 95, 175, 305][q.trees])
     perimeter(this.root)
     this.loot = props(this.root, this.park.deckGroup)
+    this.occlusion = new Occlusion(this.root, this.people[0])
     this.objects.add(this.people[0])
     this.scene.add(...this.people.slice(1))
     if (!q.contact)
@@ -109,13 +109,6 @@ export class View {
           if (o instanceof T.Mesh && o.material instanceof T.MeshBasicMaterial && o.material.opacity < 1)
             o.visible = false
         })
-    this.sparks.setAttribute('position', new T.BufferAttribute(this.dots, 3))
-    const points = new T.Points(
-      this.sparks,
-      new T.PointsMaterial({ size: 3, color: '#ffbf52', sizeAttenuation: false }),
-    )
-    points.frustumCulled = false
-    this.objects.add(points)
     window.addEventListener('resize', () => (this.dirty = true))
   }
   resize(scale = this.scale) {
@@ -139,21 +132,21 @@ export class View {
       this.dirty = true
     }
   }
-  focus(player: Person, aim: boolean, dt: number, instant = false) {
+  focus(f: Frame, aim: boolean, cursor: { x: number; y: number }, dt: number) {
     if (this.dirty) this.resize()
-    const k = instant ? 1 : 1 - Math.exp(-dt * 12)
-    this.distance += ((aim ? 0.75 : 1) * this.zoom - this.distance) * k
+    const t = this.tracking.step(f, aim, cursor, dt, this.zoom, innerWidth, innerHeight, q)
     const cam = this.camera,
-      h = this.distance * Math.max(1, (0.77 * innerHeight) / innerWidth),
+      h = t.span,
       w = (h * innerWidth) / innerHeight
-    Object.assign(cam, { left: -w, right: w, top: h, bottom: -h })
-    cam.updateProjectionMatrix()
-    const target = xyz(player).add(new T.Vector3(0.75, 0.98, -(coarse ? 2.2 : 3.2)))
-    this.pos.lerp(target, k)
-    this.moving =
-      this.pos.distanceToSquared(target) > 0.00005 ||
-      Math.abs(this.distance - (aim ? 0.75 : 1) * this.zoom) > 0.004
-    cam.position.copy(this.pos).add(new T.Vector3(side * 72, 59, forward * 72))
+    if (cam.top !== h || cam.right !== w) {
+      Object.assign(cam, { left: -w, right: w, top: h, bottom: -h })
+      cam.updateProjectionMatrix()
+    }
+    this.pos.set(t.x, t.y, t.z)
+    this.moving = this.tracking.moving
+    const depth = 92 * Math.cos(t.tilt)
+    this.slope = Math.sin(t.tilt)
+    cam.position.set(side * depth, 92 * this.slope, forward * depth).add(this.pos)
     cam.lookAt(this.pos)
     cam.updateMatrixWorld()
   }
@@ -168,7 +161,7 @@ export class View {
       dy = y - p.y
     const meters = (2 * this.camera.top) / innerHeight
     const u = dx * meters,
-      v = (dy * meters) / Math.sin(Math.atan2(59, 72))
+      v = (dy * meters) / this.slope
     let dir = new T.Vector3(u * forward + v * side, 0, v * forward - u * side)
     let closest = Infinity
     for (const a of f.actors) {
@@ -199,50 +192,9 @@ export class View {
       }
       const body = this.people[a.id]
       body.visible = true
-      body.position.set(a.x, a.y + 0.086, a.z)
-      body.rotation.y = a.yaw
-      body.pose(a.phase, a.pace, a.id ? 1 : f.gun.id, a.pitch, Math.max(0, 1 - 11 * (f.clock - a.last)))
+      body.pose(a, f.clock, a.id ? 1 : f.gun.id, a.id ? 0 : this.tracking.ads, a.id ? 0 : f.gun.reload)
     }
-    let index = 0
-    for (let j = 0; j < f.shots.length; j++) {
-      const shot = f.shots[j]
-      let line = this.trails[j]
-      if (!line) {
-        const g = new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()])
-        line = new T.Line(g, new T.LineBasicMaterial({ color: '#ffda8a', transparent: true }))
-        line.frustumCulled = false
-        this.objects.add(line)
-        this.trails.push(line)
-      }
-      const a = xyz(shot.from),
-        b = xyz(shot.to),
-        age = f.clock - shot.time
-      const vel = b.clone().sub(a).normalize()
-      const muzzle = a.clone().addScaledVector(vel, Math.min(1.37, a.distanceTo(b) * 0.7))
-      const attr = line.geometry.attributes.position
-      attr.setXYZ(0, muzzle.x, muzzle.y, muzzle.z)
-      attr.setXYZ(1, b.x, b.y, b.z)
-      attr.needsUpdate = true
-      line.visible = age < 0.134
-      ;(line.material as T.LineBasicMaterial).opacity = 1 - age * 7
-      for (let k = 0; k < [0, 4, 9, 15][q.particles] && index < 254; k++) {
-        const v = k * Math.PI * 0.764,
-          life = 0.06 + (k % 5) * 0.041
-        if (age > life) continue
-        this.dots.set(
-          [
-            b.x + age * 4 * Math.cos(v),
-            b.y + age * (k % 7) - 8 * age * age,
-            b.z + age * 4 * Math.sin(v),
-          ],
-          index++ * 3,
-        )
-      }
-      if (age < 0.09 && index < 255) this.dots.set(muzzle.toArray(), index++ * 3)
-    }
-    for (let j = f.shots.length; j < this.trails.length; j++) this.trails[j].visible = false
-    this.sparks.attributes.position.needsUpdate = true
-    this.sparks.setDrawRange(0, index)
+    this.fire.update(f, this.people)
     let n = 0
     for (const fog of f.mist) {
       const r = cloudSize(fog),
@@ -279,8 +231,30 @@ export class View {
   }
   draw(f: Frame) {
     const p = f.player
-    const key = [p.x, p.y, p.z, p.yaw, p.pitch, p.pace, f.gun.id, f.opened, f.mode].join()
-    const busy = this.moving || f.mode === 'live' || !!f.mist.length || !!f.shots.length
+    const key = [
+      p.x,
+      p.y,
+      p.z,
+      p.yaw,
+      p.pitch,
+      p.pace,
+      f.gun.id,
+      f.opened,
+      f.mode,
+      q.elevation,
+      q.cover,
+    ].join()
+    const ended = f.mode === 'won' || f.mode === 'lost'
+    const busy =
+      !ended &&
+      (this.moving ||
+        f.mode === 'live' ||
+        !!f.mist.length ||
+        !!f.shots.length ||
+        this.occlusion.moving ||
+        this.fire.active ||
+        this.people[0].busy ||
+        !!f.gun.reload)
     // En exploración, una cámara quieta no vuelve a enviar la escena a la GPU.
     if (!this.reset && !busy && key === this.previous) return
     this.reset = false
@@ -294,11 +268,10 @@ export class View {
       this.renderer.shadowMap.needsUpdate = true
     }
     this.loot.visible = !f.opened
+    this.occlusion.update(q.cover, p, f.clock, this.slope, cut)
     this.animate(f)
     this.renderer.clear()
     this.renderer.render(this.scene, this.camera)
-    // El filtro de visibilidad ya ha retirado a quienes ocultan los muros.
-    this.renderer.clearDepth()
-    this.renderer.render(this.objects, this.camera)
+    this.occlusion.render(this.renderer, this.objects, this.camera)
   }
 }
