@@ -1,4 +1,3 @@
-import { eye } from '../game/sector'
 import { commands, control, type Frame } from '../game/practice'
 import { clamp } from '../core/math'
 import { get, icon, coarse } from './options'
@@ -6,13 +5,15 @@ import { forward, side } from './camera'
 import type { View } from './view'
 export class Input {
   state = control()
-  private ids = new Map<number, { x: number; y: number; left: boolean; fire: boolean }>()
+  private ids = new Map<
+    number,
+    { x: number; y: number; left: boolean; fire: boolean; dragging: boolean }
+  >()
   private keys = new Set<string>()
   private queued = false
   private dx = 0
   private dz = 0
   cursor = { x: innerWidth * 0.55, y: innerHeight * 0.46 }
-  private drag = false
   private fire = false
   private sprint = false
   private mouse = false
@@ -57,7 +58,7 @@ export class Input {
     const clear = () => {
       this.ids.clear()
       this.keys.clear()
-      this.mouse = this.queued = this.drag = this.fire = this.sprint = false
+      this.mouse = this.queued = this.fire = this.sprint = false
       this.state = control()
       this.dx = this.dz = 0
       get('stick').style.cssText = ''
@@ -129,7 +130,8 @@ export class Input {
       }
       const left = !b && x < innerWidth * 0.46 && ![...this.ids.values()].some((i) => i.left)
 
-      this.ids.set(e.pointerId, { x, y, left, fire: !!b })
+      if (!left && [...this.ids.values()].some((i) => !i.left && i.fire === !!b)) return
+      this.ids.set(e.pointerId, { x, y, left, fire: !!b, dragging: false })
       if (left) {
         const stick = get('stick')
         stick.hidden = false
@@ -156,10 +158,24 @@ export class Input {
         this.sprint = d > 50
         const k = Math.min(32 / d, 1)
         get('thumb').style.transform = 'translate(' + x * k + 'px,' + y * k + 'px)'
-      } else if (d > 5) {
-        this.cursor = { x: innerWidth * 0.5 + x * 3.6, y: innerHeight * 0.57 + y * 3.6 }
-        this.drag = true
+        return
       }
+      // Si ya se apunta con otro dedo, el gatillo solo dispara. Actualizar
+      // el origen evita recuperar el recorrido acumulado al soltar ese dedo.
+      if (start.fire && [...this.ids.values()].some((i) => !i.left && !i.fire)) {
+        start.x = e.clientX
+        start.y = e.clientY
+        start.dragging = false
+        return
+      }
+      const dead = start.dragging ? 0 : start.fire ? 9 : 3
+      if (d <= dead) return
+      const gain = (1 - dead / d) * (start.fire ? 1.6 : 2.25)
+      this.cursor.x = clamp(this.cursor.x + x * gain, 4, innerWidth - 4)
+      this.cursor.y = clamp(this.cursor.y + y * gain, 4, innerHeight - 4)
+      start.dragging = true
+      start.x = e.clientX
+      start.y = e.clientY
     }
     const up = (e: PointerEvent) => {
       const start = this.ids.get(e.pointerId)
@@ -181,8 +197,7 @@ export class Input {
         get('fire').classList.remove('pressed')
       }
       this.ids.delete(e.pointerId)
-      if (![...this.ids.values()].some((v) => !v.left)) this.drag = false
-      if (e.type === 'pointercancel') this.queued = false
+      if (start.fire && e.type !== 'pointerup') this.queued = false
     }
     for (const el of [canvas, board]) {
       el.onpointerdown = down
@@ -204,12 +219,7 @@ export class Input {
     const reticle = get('sight')
     this.cursor.x = clamp(this.cursor.x, 4, innerWidth - 4)
     this.cursor.y = clamp(this.cursor.y, 4, innerHeight - 4)
-    let { x: mx, y: my } = this.cursor
-    if (coarse && this.drag) {
-      const p = this.view.project(eye(f.player))
-      mx += p.x - innerWidth * 0.5
-      my += p.y - innerHeight * 0.57
-    }
+    const { x: mx, y: my } = this.cursor
     const target = this.view.aim(f, c, mx, my)
     reticle.classList.toggle('lock', target)
     reticle.style.transform = 'translate(' + mx + 'px,' + my + 'px)'
