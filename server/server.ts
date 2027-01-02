@@ -113,7 +113,18 @@ export function createGame(config: Config, root: string, password = '') {
         if (v.type === 'training') {
           if (password && v.password !== password) return reject('Clave de sala incorrecta.')
           if (drills.size >= config.capacity) return reject('Entrenamiento completo.')
-          drill = new Session(ws, config.snapshotHz)
+          if (
+            v.mode !== undefined &&
+            (v.mode !== 'domination' || !validKit(v.kit) || ![8, 16, 24].includes(v.count))
+          )
+            return reject('Equipo de práctica no válido.')
+          drill = new Session(
+            ws,
+            config.snapshotHz,
+            v.mode
+              ? { kit: { primary: v.kit.primary, supports: v.kit.supports }, count: v.count }
+              : undefined,
+          )
           drills.add(drill)
           joined = true
           clearTimeout(timeout)

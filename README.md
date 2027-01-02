@@ -1,4 +1,4 @@
-# Frontline 7.11 · Isla Bruma y Dársena 09
+# Frontline · 8.2 en 2.5D y 7.11 clásica
 
 Juego de acción cenital para navegador. En **Battle Royale** gana el último superviviente de Isla Bruma. En **Frente táctico** tienes Dominación, donde dos equipos luchan por mantener los tres puntos de Dársena 09.
 
@@ -12,20 +12,30 @@ Al abrir el juego, la pantalla de carga muestra el porcentaje y los MB recibidos
 
 **Desplegar** inicia una partida local del modo seleccionado. **Servidor** permite conectarse a una sala privada que esté en marcha. La edición ligera conserva la jugabilidad y sustituye la portada por un mapa generado en el navegador. Usa menos datos al omitir la música y varias grabaciones. Para instalar la PWA elige la versión completa. Cada dominio mantiene su propia caché y su propio almacenamiento local.
 
-### [Prototipo 2.5D · Estadio 09](https://frontline.palmeiromed.com/3d)
+### Frontline 8.2 · 2.5D
 
-El acceso sureste de Isla Bruma es una zona de entrenamiento individual en Three.js y WebGL 2. La ruta `/3d` tiene su propia descarga. La portada, la PWA y las partidas de 7.11 siguen funcionando por separado.
+[Dominación en Dársena 09](https://frontline.palmeiromed.com/3d?modo=dominacion) · [Entrenamiento en Estadio 09](https://frontline.palmeiromed.com/3d)
 
-![Acceso al estadio en el prototipo de entrenamiento](docs/estadio-3d.jpg)
+Estos dos escenarios usan Three.js y WebGL 2. El botón de cambio de mapa está bajo el nombre del sector. Durante la partida puedes cambiar de mapa desde **Controles**. Al cambiar de mapa termina el ejercicio en curso. La portada, la PWA y las salas compartidas de 7.11 siguen disponibles por separado.
 
-Explora la entrada, la terraza y el césped. **Iniciar ejercicio** o el primer disparo activa a tres guardias. Puedes tomar suministros de la caja junto a las barreras, cruzar el túnel o subir por las escaleras y volver a bajar por el otro lado. La terraza bloquea disparos y el techo se oculta al entrar. El vehículo sirve de cobertura. Este primer prototipo se limita al sector del estadio y no incluye todavía los modos completos ni partidas compartidas.
+![Punto B de Dársena 09](docs/darsena-82.jpg)
+
+**8.0 · Combate.** Explora el estadio o activa a tres guardias con **Iniciar ejercicio**. Salta sobre defensas bajas y agáchate detrás de ellas. Las granadas rebotan y las paredes detienen la onda de choque. El humo usa capas de partículas y corta la visión. El sonido de los pasos cambia al pasar del césped a la escalera o al suelo de madera. Activa el monitor con **P** para ver FPS, resolución interna, llamadas de dibujo, triángulos y texturas.
+
+**8.1 · Interiores.** Las oficinas este y oeste del estadio tienen dos plantas. Entra por cualquiera de las dos puertas y busca la escalera en el lado oriental. Al subir al descansillo se descubre la segunda planta. Los muros se muestran a media altura desde dentro. Los proyectiles, la visión de los rivales y las explosiones respetan los huecos reales de ventanas, puertas y escaleras.
+
+**8.2 · Dominación.** En **Equipo** selecciona 4, 8 o 12 operadores por bando, arma principal y las cuatro rachas que quieras llevar. La secundaria es la Víbora. Juegas para Marea contra Ascua. Cada dos segundos sumas un punto por cada bandera en tu poder sin disputar. Gana el primero en llegar a 150 o quien tenga más puntos a los cinco minutos. Tras una baja puedes escoger base, un sector seguro o redespliegue automático. La tabla muestra bajas, muertes, capturas, defensas y puntos. Las sesiones 2.5D son individuales con bots, sin estadísticas competitivas.
 
 | Acción | Escritorio |
 | --- | --- |
 | Moverse y correr | WASD y Mayús |
 | Disparar y afinar la mira | Botones izquierdo y derecho |
 | Cambiar arma, recargar y abrir la caja | Q, R y E |
-| Lanzar humo y curarse | X y H |
+| Agacharse y saltar | C y Espacio |
+| Fragmentación, flash, humo y botiquín | G, F, X y H |
+| UAV, mortero, ataque aéreo, enjambre y cortina | 4, 5, 6, 7 y 8 |
+| Girar el trazado antes de lanzar una cortina o ataque | T |
+| Clasificación y rendimiento | Tab y P |
 | Acercar y alejar | Rueda o teclas + y − |
 | Ajustar calidad | Esc o botón de ajustes |
 
@@ -35,7 +45,7 @@ En **Cámara y gráficos** puedes cambiar la inclinación (28°, 39° o 51°), e
 
 En **Cámara y gráficos → Tras obstáculos** puedes comparar tres vistas sin reiniciar. En todas ellas los vehículos y las barreras tapan la parte del personaje que queda detrás. **Natural** conserva toda la geometría. **Silueta ámbar** (opción inicial) marca solo la parte oculta del operador local cuando un obstáculo alto tapa el torso. **Apertura local** recorta la superficie que se interpone entre la cámara y el operador para mostrar el suelo y el paso. El recorte del túnel se mantiene en los tres casos. Estas ayudas no cambian las colisiones, el daño ni lo que comunica el servidor sobre los guardias.
 
-Con `npm run dev` abre `/3d.html`. El comando `npm run build:stadium` genera el cliente web y el archivo independiente `portable/3d.html` para abrir sin red. La compilación normal incluye este paso. Para probar el servidor, genera también el paquete con `npm run server:build` y ejecuta `npm run test:stadium`. Consulta la [guía de práctica remota](docs/servidor.md).
+Con `npm run dev` abre `/3d.html`. El comando `npm run build:stadium` genera el cliente web y el archivo independiente `portable/3d.html` para abrir sin red. La compilación normal incluye este paso. Para probar el servidor, genera también el paquete con `npm run server:build` y ejecuta `npm run test:stadium` y `npm run test:eight`. Consulta la [guía de práctica remota](docs/servidor.md).
 
 ### Frente táctico · Dominación
 

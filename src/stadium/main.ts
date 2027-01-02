@@ -1,4 +1,5 @@
 import './style.css'
+import { loadout } from './loadout'
 import { Effects } from './sound'
 import { Sandbox } from './session'
 import { View } from './view'
@@ -7,6 +8,7 @@ import { get, settings, fps } from './options'
 import { hud } from './hud'
 async function main() {
   const dialog = settings()
+  loadout(dialog)
   const effects = new Effects()
   const game = new Sandbox()
   try {
@@ -14,9 +16,11 @@ async function main() {
   } catch {
     return
   }
-  const view = new View(get('world') as HTMLCanvasElement)
+  const view = new View(get('world') as HTMLCanvasElement, game.frame.tactical?.table.length)
   const input = new Input(view, dialog)
-  let last = 0,
+  let measured = 0,
+    monitor = 0,
+    last = 0,
     frames = 0,
     start = 0
   view.focus(game.frame, false, input.cursor, 0)
@@ -33,6 +37,13 @@ async function main() {
     hud(f, input.state.ads)
     effects.update(f)
     frames++
+    measured++
+    const meter = get('metrics')
+    if (now - monitor >= 650) {
+      meter.textContent = Math.round((measured * 1000) / (now - monitor)) + ' FPS · ' + view.metrics()
+      monitor = now
+      measured = 0
+    }
     if (now - start > 2400) {
       if (start) view.tune((frames * 1000) / (now - start), Math.min(target, 55))
       start = now

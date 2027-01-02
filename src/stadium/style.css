@@ -626,3 +626,398 @@ select {
     top: 84%;
   }
 }
+#switch,
+#metrics,
+#respawn,
+#standings,
+#map,
+#supports,
+#blinded {
+  position: absolute;
+}
+#switch {
+  left: var(--space);
+  top: max(81px, calc(env(safe-area-inset-top) + 66px));
+  display: flex;
+  gap: 5px;
+  z-index: 2;
+}
+#switch button {
+  min-height: 33px;
+  font-size: 15px;
+  padding: 5px 11px;
+  letter-spacing: 0.035em;
+}
+#swap:before {
+  content: '↔';
+  color: var(--orange);
+  margin-right: 7px;
+  font-size: 17px;
+}
+#kit {
+  color: #ffb081;
+}
+#metrics {
+  top: 70px;
+  right: var(--space);
+  padding: 5px 9px;
+  background: #132028da;
+  font: 11px var(--mono);
+  z-index: 5;
+}
+#blinded {
+  inset: 0;
+  background: #fffcf1;
+  opacity: 0;
+  z-index: 6;
+}
+.hostile.friendly {
+  background: #49dfff;
+  width: 14px;
+  height: 3px;
+}
+.hostile.friendly:after {
+  border-top-color: #49dfff;
+  left: 3px;
+  top: 4px;
+}
+.dock #score {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-top: 0;
+}
+.dock #score span {
+  font: 21px Anton;
+  min-width: 35px;
+  text-align: center;
+  color: #5cd8f4;
+}
+.dock #score span + small {
+  font: 11px var(--mono);
+  letter-spacing: 0;
+}
+.dock #score span:nth-of-type(2) {
+  color: #ff734d;
+}
+.dock #score b {
+  width: 25px;
+  text-align: center;
+  color: var(--team);
+  border-bottom: 3px solid var(--team);
+  background: linear-gradient(to top, var(--claim) var(--progress), #ffffff15 var(--progress));
+}
+#map {
+  width: clamp(142px, 15vw, 194px);
+  top: 84px;
+  left: var(--space);
+  border: 1px solid #ffecc456;
+  border-radius: 4px;
+  background: #0a1b23e0;
+}
+#supports {
+  left: 50%;
+  bottom: var(--space);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+}
+#supports button {
+  flex-direction: column;
+  min-width: 55px;
+  font-size: 14px;
+  padding: 4px 6px;
+  border-bottom: 3px solid var(--orange);
+}
+#supports button:disabled,
+#respawn button:disabled {
+  border-color: transparent;
+  color: #c2c5c6;
+  background: #19262cce;
+  cursor: default;
+}
+#respawn {
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  padding: 14px 18px;
+  text-align: center;
+  background: #0e1b22ed;
+  border-top: 3px solid #52c2ed;
+  border-radius: 3px;
+  z-index: 3;
+}
+#respawn div {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+}
+#standings {
+  width: min(850px, 94vw);
+  left: 50%;
+  top: 51%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  background: #101a20f7;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 18px;
+  max-height: 72vh;
+  overflow: auto;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+#standings section div {
+  display: grid;
+  grid-template-columns: 4fr repeat(4, 1fr) 1.6fr;
+  border-bottom: 1px solid #fff2;
+  padding: 4px;
+  text-align: right;
+}
+#standings section span:first-child {
+  text-align: left;
+}
+#standings section div:first-child {
+  color: var(--side);
+  border-bottom: 2px solid;
+}
+#standings .self {
+  background: #2b718a;
+}
+#rank {
+  z-index: 7;
+}
+#result {
+  z-index: 1;
+}
+.perk {
+  width: 100%;
+  background: none;
+  border-radius: 0;
+  justify-content: space-between;
+  box-shadow: none;
+}
+.perk[aria-pressed='true']:after {
+  content: '✓';
+  color: #5cd8f4;
+}
+.perk[aria-pressed='false'] {
+  opacity: 0.55;
+}
+.perk[aria-pressed='false']:after {
+  content: 'Reserva';
+}
+#KeyC {
+  left: 78%;
+  top: 36%;
+}
+#Space {
+  left: 68%;
+  top: 61%;
+}
+#KeyG {
+  left: 57%;
+  top: 80%;
+}
+#KeyF {
+  left: 45%;
+  top: 80%;
+}
+#touch button[data-count]:after {
+  content: attr(data-count);
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  border-radius: 50%;
+  font-size: 12px;
+  padding: 1px 5px;
+  background: #111c21;
+}
+#touch button[data-count='0'] {
+  opacity: 0.4;
+}
+@media (max-width: 925px) {
+  #nav {
+    gap: 3px;
+  }
+  #nav button {
+    min-width: 32px;
+    padding: 6px;
+  }
+  .dock #score {
+    gap: 3px;
+    padding: 6px;
+  }
+  .dock #score span {
+    font-size: 17px;
+    min-width: 25px;
+  }
+  .dock #score b {
+    font-size: 14px;
+    width: 20px;
+  }
+  .dock #score span + small {
+    font-size: 9px;
+  }
+  #map {
+    width: 108px;
+  }
+}
+@media (max-width: 820px) and (orientation: landscape) {
+  .dock #score span + small {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #switch {
+    top: 59px;
+  }
+  #switch button {
+    font-size: 13px;
+    min-height: 28px;
+    padding: 3px 7px;
+  }
+  #map {
+    width: 92px;
+    top: 59px;
+  }
+  #metrics {
+    font-size: 9px;
+    top: 48px;
+  }
+  .dock #less,
+  .dock #more {
+    top: 38%;
+  }
+  #supports {
+    bottom: 5px;
+  }
+  #supports button {
+    min-width: 42px;
+    min-height: 30px;
+    font-size: 11px;
+    padding: 2px;
+  }
+  #supports small {
+    font-size: 9px;
+  }
+  #KeyF {
+    left: 43%;
+    top: 74%;
+  }
+  #KeyG {
+    left: 54%;
+    top: 74%;
+  }
+  #KeyX {
+    left: 64%;
+    top: 80%;
+  }
+  #Space {
+    left: 68%;
+    top: 55%;
+  }
+  .touch #bag {
+    font-size: 9px;
+  }
+  #standings {
+    font-size: 13px;
+    padding: 8px;
+  }
+  #standings section div {
+    padding: 2px;
+  }
+}
+@media (max-width: 680px) {
+  #nav button {
+    min-width: 29px;
+    min-height: 31px;
+    padding: 4px;
+  }
+  #nav button svg {
+    width: 17px;
+  }
+  #zone {
+    padding: 5px 7px;
+  }
+  #zone i {
+    display: none;
+  }
+  .dock #score,
+  #launch,
+  #score {
+    top: 56px;
+  }
+  #switch {
+    top: 54px;
+  }
+  #map {
+    top: 105px;
+  }
+  #metrics {
+    top: 100px;
+    font-size: 9px;
+  }
+  #standings {
+    grid-template-columns: 1fr;
+  }
+  #KeyC {
+    top: 49%;
+    left: 76%;
+  }
+  #Space {
+    top: 67%;
+    left: 69%;
+  }
+  #KeyF {
+    left: 42%;
+    top: 59%;
+  }
+  #KeyG {
+    left: 55%;
+    top: 64%;
+  }
+  .touch #supports {
+    bottom: 19%;
+  }
+  .touch #supports button {
+    min-width: 42px;
+  }
+}
+@media (max-width: 550px) and (orientation: portrait) {
+  #switch {
+    top: 100px;
+  }
+  #metrics {
+    top: 143px;
+    max-width: 48vw;
+  }
+  .touch #supports {
+    top: 17%;
+    bottom: auto;
+    left: auto;
+    right: 10px;
+    transform: none;
+  }
+  #supports button {
+    padding: 3px;
+    font-size: 12px;
+  }
+  #supports small {
+    font-size: 9px;
+  }
+  .touch #KeyG {
+    top: 82%;
+    left: 47%;
+  }
+  .touch #KeyF {
+    top: 74%;
+    left: 50%;
+  }
+  .touch #KeyC {
+    left: 67%;
+    top: 43%;
+  }
+}

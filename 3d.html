@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"
     />
-    <title>Frontline · Estadio 09</title>
+    <title>Frontline 8.2 · Estadio 09</title>
     <meta name="theme-color" content="#101a1e" />
     <link rel="icon" href="data:," />
   </head>
@@ -20,6 +20,15 @@
         </div>
         <div id="nav"></div>
       </header>
+      <div id="switch"><button id="swap">Dominación</button><button id="kit" hidden>Equipo</button></div>
+      <div id="metrics" hidden></div>
+      <canvas id="map" width="360" height="240" hidden></canvas>
+      <div id="supports" hidden></div>
+      <div id="respawn" hidden>
+        <b></b>
+        <div></div>
+      </div>
+      <div id="standings" hidden></div>
       <button id="launch" class="cta">Iniciar ejercicio</button>
       <div id="score" hidden></div>
       <div id="sight"><i></i><i></i><i></i><i></i><b id="confirm" hidden></b></div>
@@ -34,11 +43,12 @@
       </div>
       <div id="hint">
         <kbd>WASD</kbd> Moverse &nbsp; <kbd>R</kbd> Recargar &nbsp; <kbd>Q</kbd> Arma &nbsp;
-        <kbd>X</kbd> Humo &nbsp; <kbd>H</kbd> Curar
+        <kbd>C</kbd> Agacharse &nbsp; <kbd>Espacio</kbd> Saltar &nbsp; <kbd>G F X</kbd> Granadas
       </div>
       <div id="touch">
         <div id="stick"><div id="thumb"></div></div>
       </div>
+      <div id="blinded"></div>
       <div id="wound"></div>
       <div id="result" hidden>
         <small>ESTADIO 09 &nbsp; / &nbsp; ENTRENAMIENTO</small>

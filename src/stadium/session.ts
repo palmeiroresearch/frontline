@@ -1,10 +1,11 @@
+import { options } from './loadout'
 import { protocol } from '../net/protocol'
 import { Practice } from '../game/practice'
 import { STEP } from '../game/rules'
 import { get } from './options'
 import type { Input } from './input'
 export class Sandbox {
-  private local = new Practice()
+  private local = new Practice(options)
   private ws?: WebSocket
   private seq = 0
   private accum = 0
@@ -22,7 +23,15 @@ export class Sandbox {
     get('status').textContent = 'CONECTANDO AL SERVIDOR'
     return new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => ws.close(), 11000)
-      ws.onopen = () => ws.send(JSON.stringify({ type: 'training', version: protocol, password: pw }))
+      ws.onopen = () =>
+        ws.send(
+          JSON.stringify({
+            type: 'training',
+            version: protocol,
+            password: pw,
+            ...(options ? { mode: 'domination', kit: options.kit, count: options.count } : {}),
+          }),
+        )
       let message = 'Se perdió la conexión con el servidor de práctica.'
       ws.onmessage = (e) => {
         const v = JSON.parse(e.data)

@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { portArt } from './port'
+import { officesArt } from './interiors'
+import { Ordnance } from './ordnance'
 import { ground } from './ground'
 import { stadium, trees, perimeter } from './park'
 import { Occlusion } from './occlusion'
@@ -42,26 +45,23 @@ export class View {
   private scene = new T.Scene()
   private objects = new T.Scene()
   private root = new T.Group()
-  private park: ReturnType<typeof stadium>
-  private loot: T.Group
+  private port?: ReturnType<typeof portArt>
+  private offices?: ReturnType<typeof officesArt>
+  private park?: ReturnType<typeof stadium>
+  private loot?: T.Group
   private camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 240)
   private pos = new T.Vector3()
   private tracking = new Tracking()
   private slope = 1
-  private people = [0, 1, 2, 3].map((i) => new Operator(i > 0, !i && q.shadows >= 2 && !!q.contact))
+  private people: Operator[]
+  private fx = new Ordnance(this.objects)
   private dust: T.Sprite[] = []
   private fire = new Fire(this.objects)
   private occlusion: Occlusion
   private dirty = true
   private scale = resolution()
   private cut = false
-  private markers = [0, 1, 2].map(() => {
-    const e = document.createElement('div')
-    e.className = 'hostile'
-    e.hidden = true
-    document.getElementById('hud')!.append(e)
-    return e
-  })
+  private markers: HTMLDivElement[]
   private previous = ''
   private moving = true
   private reset = true
@@ -69,12 +69,32 @@ export class View {
     return this.moving
   }
   zoom = coarse ? 13 : 12
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, count = 4) {
+    const harbor = count > 4
+    this.people = Array.from(
+      { length: count },
+      (_, i) =>
+        new Operator(
+          i > 0 && (!harbor || !!(i % 2)),
+          !i && q.shadows >= 2 && !!q.contact,
+          harbor && !!i && i % 2 === 0,
+          harbor,
+        ),
+    )
+    this.markers = Array.from({ length: count - 1 }, (_, index) => {
+      const e = document.createElement('div')
+      e.className = harbor && index % 2 ? 'hostile friendly' : 'hostile'
+      e.hidden = true
+      document.getElementById('hud')!.append(e)
+      return e
+    })
+
     const renderer = (this.renderer = new T.WebGLRenderer({
       canvas,
       antialias: !!q.aa,
       powerPreference: coarse ? 'low-power' : 'default',
     }))
+    renderer.info.autoReset = false
     renderer.autoClear = false
     renderer.setClearColor('#94a57e')
     renderer.shadowMap.enabled = q.shadows > 0
@@ -93,13 +113,22 @@ export class View {
     const fill = sun.clone()
     fill.castShadow = false
     this.objects.add(new T.HemisphereLight('#fff', '#dec2ab', 1.46), fill)
-    ground(this.root, [128, 256, 512, 1024, 1536][q.textures])
-    this.park = stadium(this.root)
-    this.park.seating.visible = !!q.seats
-    this.park.lights.visible = !!q.lights
-    if (q.trees) trees(this.root, [0, 95, 175, 305][q.trees])
-    perimeter(this.root)
-    this.loot = props(this.root, this.park.deckGroup)
+    if (harbor) {
+      sun.target.position.set(57, 0, 38)
+      sun.position.set(2, 103, 74)
+      this.scene.add(sun.target)
+      Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, far: 220 })
+      this.port = portArt(this.root)
+    } else {
+      this.offices = officesArt(this.root)
+      ground(this.root, [128, 256, 512, 1024, 1536][q.textures])
+      this.park = stadium(this.root)
+      this.park.seating.visible = !!q.seats
+      this.park.lights.visible = !!q.lights
+      if (q.trees) trees(this.root, [0, 95, 175, 305][q.trees])
+      perimeter(this.root)
+      this.loot = props(this.root, this.park.deckGroup)
+    }
     this.occlusion = new Occlusion(this.root, this.people[0])
     this.objects.add(this.people[0])
     this.scene.add(...this.people.slice(1))
@@ -143,7 +172,7 @@ export class View {
       cam.updateProjectionMatrix()
     }
     this.pos.set(t.x, t.y, t.z)
-    this.moving = this.tracking.moving
+    this.moving = this.tracking.moving || f.mode === 'live'
     const depth = 92 * Math.cos(t.tilt)
     this.slope = Math.sin(t.tilt)
     cam.position.set(side * depth, 92 * this.slope, forward * depth).add(this.pos)
@@ -165,6 +194,7 @@ export class View {
     let dir = new T.Vector3(u * forward + v * side, 0, v * forward - u * side)
     let closest = Infinity
     for (const a of f.actors) {
+      if (!a.hp || a.team === f.player.team) continue
       const pos = this.project(eye(a)),
         r = Math.hypot(x - pos.x, (y - pos.y - 0.26 / meters) * 0.68)
       if (r < Math.max(coarse ? 26 : 8, 0.73 / meters) && r < closest) {
@@ -173,6 +203,7 @@ export class View {
       }
     }
     if (dir.lengthSq() > 0.001) {
+      c.range = clamp(Math.hypot(dir.x, dir.z), 1, 80)
       c.yaw = Math.atan2(dir.x, dir.z)
       c.pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z))
     }
@@ -182,9 +213,15 @@ export class View {
     for (const marker of this.markers) marker.hidden = true
     for (const body of this.people) body.visible = false
     for (const a of [f.player, ...f.actors]) {
-      if (a.id && f.mode === 'live') {
+      const point = this.project(a)
+      if (
+        a.id &&
+        (point.x < -90 || point.x > innerWidth + 90 || point.y < -30 || point.y > innerHeight + 130)
+      )
+        continue
+      if (a.id && a.hp && f.mode === 'live') {
         const marker = this.markers[a.id - 1],
-          center = this.project({ ...a, y: a.y + 2.56 })
+          center = this.project({ ...a, y: a.y + a.lift - a.duck * 0.58 + 2.56 })
         marker.hidden = false
         marker.style.left = center.x + 'px'
         marker.style.top = center.y + 'px'
@@ -192,13 +229,20 @@ export class View {
       }
       const body = this.people[a.id]
       body.visible = true
-      body.pose(a, f.clock, a.id ? 1 : f.gun.id, a.id ? 0 : this.tracking.ads, a.id ? 0 : f.gun.reload)
+      body.pose(
+        a,
+        f.clock,
+        a.id ? a.gun : f.gun.id,
+        a.id ? 0 : this.tracking.ads,
+        a.id ? 0 : f.gun.reload,
+      )
     }
     this.fire.update(f, this.people)
+    this.fx.update(f)
     let n = 0
     for (const fog of f.mist) {
       const r = cloudSize(fog),
-        count = [4, 9, 16][q.clouds]
+        count = Math.ceil([5, 12, 21][q.clouds] / Math.max(1, f.mist.length * 0.36))
       for (let j = 0; j < count; j++) {
         let s = this.dust[n]
         if (!s) {
@@ -218,16 +262,32 @@ export class View {
         s.visible = true
         s.position.set(
           fog.x + d * Math.sin(a),
-          fog.y + 1.2 + 0.43 * Math.sin(a * 3),
+          fog.y + 0.86 + Math.min(1.86, fog.age * 0.76) * ((j % 4) / 3) + 0.36 * Math.sin(a * 3),
           fog.z + Math.cos(a) * d,
         )
         s.scale.setScalar((j ? 1.26 : 2.14) * r)
         s.material.rotation = a * 0.22
-        s.material.opacity = j ? 0.79 : 0.94
+        s.material.opacity = (j ? 0.78 : 0.95) * Math.min(1, (14 - fog.age) * 2)
         n++
       }
     }
     for (; n < this.dust.length; n++) this.dust[n].visible = false
+  }
+  metrics() {
+    const { render, memory } = this.renderer.info
+    const { width, height } = this.renderer.domElement
+    return (
+      width +
+      '×' +
+      height +
+      ' · ' +
+      render.calls +
+      ' llamadas · ' +
+      Math.round(render.triangles / 1000) +
+      'k tri · ' +
+      memory.textures +
+      ' texturas'
+    )
   }
   draw(f: Frame) {
     const p = f.player
@@ -236,6 +296,8 @@ export class View {
       p.y,
       p.z,
       p.yaw,
+      p.duck,
+      p.lift,
       p.pitch,
       p.pace,
       f.gun.id,
@@ -246,30 +308,42 @@ export class View {
     ].join()
     const ended = f.mode === 'won' || f.mode === 'lost'
     const busy =
-      !ended &&
-      (this.moving ||
-        f.mode === 'live' ||
-        !!f.mist.length ||
-        !!f.shots.length ||
-        this.occlusion.moving ||
-        this.fire.active ||
-        this.people[0].busy ||
-        !!f.gun.reload)
+      [f.player, ...f.actors].some((a) => !a.hp && f.clock - a.down < 1.46) ||
+      (!ended &&
+        (this.moving ||
+          f.mode === 'live' ||
+          !!f.mist.length ||
+          !!f.charges.length ||
+          !!f.bursts.length ||
+          !!f.shots.length ||
+          this.occlusion.moving ||
+          this.fire.active ||
+          this.people[0].busy ||
+          !!f.gun.reload))
     // En exploración, una cámara quieta no vuelve a enviar la escena a la GPU.
     if (!this.reset && !busy && key === this.previous) return
     this.reset = false
     this.previous = busy ? '' : key
     const cut = p.y < 0.18 && p.z < 0.3 && p.z > -13.4 && Math.abs(p.x) < mouth + 0.38
-    if (this.cut !== cut) {
+    if (this.park && this.cut !== cut) {
       this.cut = cut
       this.park.deckGroup.visible = !cut
       // El corte conserva el perímetro sólido, los dos tramos de escalera y la salida al campo.
       this.park.facade.scale.y = cut ? 0.22 : 1
       this.renderer.shadowMap.needsUpdate = true
     }
-    this.loot.visible = !f.opened
-    this.occlusion.update(q.cover, p, f.clock, this.slope, cut)
+    if (this.offices?.(p) || this.port?.(f)) this.renderer.shadowMap.needsUpdate = true
+    if (this.loot) this.loot.visible = !f.opened
+    this.occlusion.update(
+      q.cover,
+      { ...p, y: p.y + p.lift - p.duck * 0.55 },
+      f.clock,
+      this.slope,
+      !this.port && cut,
+      !!this.port,
+    )
     this.animate(f)
+    this.renderer.info.reset()
     this.renderer.clear()
     this.renderer.render(this.scene, this.camera)
     this.occlusion.render(this.renderer, this.objects, this.camera)

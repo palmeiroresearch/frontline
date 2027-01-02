@@ -43,6 +43,7 @@ function mesh(b: Batch, parent: T.Object3D) {
 }
 export class Operator extends T.Group {
   private torso = new T.Group()
+  private ground = new T.Group()
   private head = new T.Group()
   private scarf = new T.Group()
   private rig = new T.Group()
@@ -52,21 +53,29 @@ export class Operator extends T.Group {
   private gait = new Gait()
   private shadow?: Shadow
   gunPoint(d: number) {
-    return this.rig.localToWorld(new T.Vector3(0, 0, d))
+    return this.rig.localToWorld(
+      new T.Vector3(0, 0, d * (this.weapons[1].visible ? this.weapons[1].scale.z : 1)),
+    )
   }
   get busy() {
     return this.gait.busy
   }
-  constructor(foe = false, shadow = false) {
+  constructor(
+    foe = false,
+    shadow = false,
+    ally = false,
+    private harbor = false,
+  ) {
     super()
-    const suit = foe ? '#685751' : '#738052',
+    const suit = ally ? '#3f6875' : foe ? '#685751' : '#738052',
       trim = foe ? '#433837' : '#4c563a',
       pouch = foe ? '#81594a' : '#888750',
-      orange = foe ? '#be3224' : '#ff650e'
+      orange = ally ? '#43daef' : foe ? '#be3224' : '#ff650e'
     this.add(this.torso)
     this.torso.add(this.head, this.scarf, this.rig)
-    if (shadow) this.shadow = new Shadow(this)
-    shade(this, 0, 0, 0, 1.81, 1.38, 0.97)
+    this.add(this.ground)
+    if (shadow) this.shadow = new Shadow(this.ground)
+    shade(this.ground, 0, 0, 0, 1.81, 1.38, 0.97)
     const b = new Batch()
     // Chaleco y correaje
     b.stone(suit, 0, 0.31, 0, 0.764, 0.881, 0.514)
@@ -159,8 +168,12 @@ export class Operator extends T.Group {
     }
   }
   pose(p: Person, time: number, id: number, ads: number, reload: number) {
-    this.position.set(p.x, p.y, p.z)
-    this.rotation.y = p.yaw
+    const fall = p.hp ? 0 : ramp(0.08, 0.68, time - p.down)
+    const flinch = Math.max(0, 1 - (time - p.hit) * 5)
+    this.position.set(p.x, p.y + (1 - fall) * p.lift + 0.35 * fall, p.z)
+    this.ground.visible = fall < 0.03
+    this.ground.position.y = -p.lift
+    this.rotation.set(-fall * 1.49, p.yaw, flinch * 0.15 + (p.id % 2 ? 1 : -1) * fall * 0.22, 'YXZ')
     const gait = this.gait
     gait.update(p, time, id)
     const { stride, running, sz, sx, swap } = gait
@@ -174,8 +187,22 @@ export class Operator extends T.Group {
     const drop = ramp(0.19, 0.33, r) * (1 - ramp(0.6, 0.74, r))
     const aiming = ads * (1 - loading)
     const bounce = (Math.abs(swing) - 0.5) * stride
-    const hips = 0.96 + bounce * (0.073 + 0.063 * running) - 0.045 * aiming - 0.066 * running
-    const lean = 0.077 + 0.13 * running + 0.086 * aiming - 0.087 * kick
+    const hips =
+      0.96 -
+      0.59 * p.duck -
+      0.26 * fall -
+      0.09 * Math.min(p.lift, 1) +
+      bounce * (0.073 + 0.063 * running) -
+      0.045 * aiming -
+      0.066 * running
+    const lean =
+      0.077 +
+      0.36 * p.duck -
+      0.24 * flinch +
+      0.27 * fall +
+      0.13 * running +
+      0.086 * aiming -
+      0.087 * kick
     this.torso.position.set(0, hips, 0)
     this.torso.rotation.set(lean, 0.061 * step * stride, 0.068 * sx + 0.028 * swing * stride)
     this.head.rotation.set(
@@ -198,7 +225,9 @@ export class Operator extends T.Group {
     )
     this.weapons[0].visible = !id
     this.weapons[1].visible = !!id
-    const mag = this.magazines[id]
+    const length = [1, 1, 0.8, 1.17, 1.05][id] ?? 1
+    this.weapons[1].scale.z = length
+    const mag = this.magazines[Number(!!id)]
     mag.position.set(
       0.081 * reach,
       (id ? -0.052 : -0.159) - 0.265 * drop,
@@ -210,7 +239,7 @@ export class Operator extends T.Group {
     for (const [i, limb] of this.limbs.entries()) {
       const sign = i ? 1 : -1
       start.set(sign * 0.303, 0.496, 0.043)
-      end.set(0, -0.113, i ? (id ? 0.919 : 0.548) : 0.422)
+      end.set(0, -0.113, i ? (id ? length * 0.919 : 0.548) : 0.422)
       if (i)
         end.lerp(
           grip.set(mag.position.x + 0.046, mag.position.y - 0.113, mag.position.z),
@@ -223,7 +252,10 @@ export class Operator extends T.Group {
       const travel = step * sign * (0.415 + 0.139 * running)
       const x = sign * 0.2 + sx * travel * 0.73
       const z = sign * 0.131 * (1 - stride * 0.83) + sz * travel
-      const floor = level({ x: p.x + c * x + s * z, y: p.y, z: p.z + c * z - s * x })
+      const floor =
+        this.harbor || p.lift > 0.01
+          ? p.y
+          : level({ x: p.x + c * x + s * z, y: p.y, z: p.z + c * z - s * x })
       const foot = limb.foot
       foot.position.set(x, 0.182 + gait.lift * swingFoot + clamp(floor - p.y, -0.24, 0.29), z)
       foot.rotation.set(swingFoot * 0.34 * stride, sign * 0.126 + sx * 0.4, 0)

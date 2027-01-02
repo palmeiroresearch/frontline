@@ -222,16 +222,6 @@ export function perimeter(root: T.Group) {
     b.box(orange, x, 4.9, -62.42, 5.99, 0.37, 0.3)
     b.box('#514e49', x, 2, -62.42, 4, 4, 0.29)
   }
-  for (const x of [-59, 15.35]) {
-    b.box('#b0a99b', x, 1.9, -5.5, 7.22, 3.8, 10.86)
-    b.box('#e97429', x, 3.4, -0.041, 7.25, 0.44, 0.2)
-    b.box('#d8d5c4', x, 3.89, -5.5, 7.47, 0.22, 11.24)
-    b.box('#50595a', x - 0.4, 1.41, 0.001, 2, 2.83, 0.12)
-    for (const j of [-1, 1]) {
-      b.box('#908d88', x + j * 1.7, 4.37, -3.9, 1.7, 0.82, 1.67)
-      for (let k = 0; k < 6; k++) b.box(iron, x + j * 1.7, 4.807, -4.46 + 0.22 * k, 1.35, 0.06, 0.104)
-    }
-  }
   b.mesh(root)
   const grass = new Batch()
   for (let i = 0; i < 35; i++) {

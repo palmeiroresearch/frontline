@@ -17,6 +17,12 @@ import {
   RotateCw,
   Minus,
   Plus,
+  Bomb,
+  Sun,
+  ArrowUpFromLine,
+  ChevronsDown,
+  Activity,
+  Trophy,
 } from 'lucide'
 export const get = (id: string) => document.getElementById(id)!
 const icons = {
@@ -37,6 +43,12 @@ const icons = {
   KeyR: RotateCw,
   less: Minus,
   more: Plus,
+  KeyG: Bomb,
+  KeyF: Sun,
+  Space: ArrowUpFromLine,
+  KeyC: ChevronsDown,
+  monitor: Activity,
+  rank: Trophy,
 }
 export function icon(id: keyof typeof icons, label: string) {
   const b = document.createElement('button')
@@ -97,18 +109,26 @@ export function settings() {
   const nav = get('nav'),
     dialog = get('panel') as HTMLDialogElement
   nav.append(
+    icon('rank', 'Clasificación · Tab'),
+    icon('monitor', 'Rendimiento · P'),
     icon('help', 'Controles'),
     icon('audio', 'Sonido'),
     icon('full', 'Pantalla completa'),
     icon('config', 'Cámara y gráficos'),
   )
+  get('rank').hidden = true
+  get('monitor').onclick = () => {
+    const meter = get('metrics')
+    meter.hidden = !meter.hidden
+    get('monitor').classList.toggle('pressed', !meter.hidden)
+  }
   get('full').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen()
     else document.documentElement.requestFullscreen?.().catch(() => {})
   }
   if (!document.fullscreenEnabled) get('full').hidden = true
   const show = (title: string) => {
-    dialog.innerHTML = '<span class="eyebrow">FRONTLINE  /  2.5D</span><h2>' + title + '</h2>'
+    dialog.innerHTML = '<span class="eyebrow">FRONTLINE 8.2  /  2.5D</span><h2>' + title + '</h2>'
     const close = icon('close', 'Cerrar')
     close.onclick = () => dialog.close()
     dialog.append(close)
@@ -118,7 +138,9 @@ export function settings() {
     show('Controles')
     dialog.insertAdjacentHTML(
       'beforeend',
-      '<p>Explora el estadio. El primer disparo o el botón de inicio activa a tres guardias. Elimina a los tres para completar el ejercicio.</p><p>El túnel lleva al campo. Sube por la escalera para dominar el acceso desde la terraza. La escalera trasera baja al césped.</p>' +
+      (document.body.classList.contains('dock')
+        ? '<p>Entra en los círculos de A, B y C y defiéndelos. Cada punto sin disputar suma 1 cada dos segundos. Marea viste de azul y Ascua de rojo. Al caer elige un sector seguro. Tu equipo conserva las rachas pendientes.</p>'
+        : '<p>El primer disparo activa a los guardias. Explora las oficinas de dos plantas a los lados del estadio y el túnel bajo la terraza. Salta vallas bajas mientras avanzas.</p>') +
         (coarse
           ? '<p>Muévete con el pulgar izquierdo. Arrastra a la derecha para apuntar. Mantén pulsado el gatillo para disparar o tócalo mientras arrastras. Toca un rival para apuntarle. Los botones + y − cambian el zoom.</p>'
           : '') +
@@ -129,13 +151,17 @@ export function settings() {
           ['Recargar y cambiar arma', 'R · Q'],
           ['Recoger suministros', 'E'],
           ['Humo y botiquín', 'X · H'],
+          ['Agacharse y saltar', 'C · Espacio'],
+          ['Fragmentación y flash', 'G · F'],
+          ['Marcador y rendimiento', 'Tab · P'],
+          ['Rachas y giro de cortina o ataque', '4–8 · T'],
           ['Acercar o alejar', 'Rueda · + / −'],
           ['Iniciar o repetir', 'Intro'],
           ['Ajustes', 'Esc'],
         ]
           .map(([name, k]) => '<label>' + name + '<b>' + k + '</b></label>')
           .join('') +
-        '</section><p>Práctica sin clasificación. El tiempo sigue corriendo mientras consultas este panel.</p>',
+        '</section><p>Práctica sin clasificación. El tiempo sigue corriendo mientras consultas este panel.</p><button id="leave">Cambiar de mapa</button>',
     )
   }
   get('config').onclick = () => {

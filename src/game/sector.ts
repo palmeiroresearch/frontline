@@ -1,3 +1,4 @@
+import { rooms, rise } from './rooms'
 import { stadium, pitch } from './landmarks'
 // Metros desde la boca sureste del estadio de Bruma. Z aumenta hacia el sur.
 export const unit = 14
@@ -58,15 +59,14 @@ export const structures = [
   solid(mouth, 0, -9, 10 - mouth, 3.8, 9),
   solid(-7, 3.8, -9, 17, 0.6, 9),
   solid(-5.85, height, -7.675, 4.9, 3.69, 3.35),
-  solid(-62.61, 0, -10.93, 7.22, 4, 10.86),
-  solid(11.74, 0, -10.93, 7.22, 4, 10.86),
+  ...rooms.flatMap((b) => b.parts),
   solid(-55, 0, -0.54, 48, 1, 0.48),
   solid(car.x - 2.45, 0, car.z - 1.21, 4.88, 2.3, 2.42),
   ...bleachers.map(([x, z, w, d]) => solid(x, 0, z, w, 3.9, d)),
   ...barriers.map(([x, z, y = 0]) => solid(x - 1.59, y, z - 0.38, 3.18, 1.04, 0.76)),
   ...[-15, 17].map((x) => solid(x - 0.11, 0, 1.66, 0.22, 5.9, 0.22)),
 ]
-const blocks = [...structures]
+export const blocks = [...structures, ...rooms.flatMap((b) => b.steps)]
 for (let k = 0; k < 24; k++) {
   const h = height * (1 - k / 24)
   blocks.push(
@@ -75,22 +75,35 @@ for (let k = 0; k < 24; k++) {
   )
 }
 export function level(p: Vec) {
+  for (const { r, ramp } of rooms) {
+    if (within(p, ramp)) return rise * (1 - (p.z - ramp.z) / ramp.d)
+    if (within(p, r) && p.y > rise / 2) return rise
+  }
   if (within(p, stairs)) return height * (1 - p.z / 8)
   if (within(p, rear)) return (height * (p.z + 17)) / 8
   if (within(p, deck) && p.y > height / 2) return height
   return 0
 }
-export function move(p: Vec, dx: number, dz: number) {
+export function move(p: Vec, dx: number, dz: number, lift = 0) {
   const q = { ...p }
   function advance(axis: 'x' | 'z', amount: number) {
     q[axis] = p[axis] + amount
     q.y = level(q)
-    const ramp = within(q, stairs) || within(q, rear)
+    const ramp = within(q, stairs) || within(q, rear) || rooms.some((b) => within(q, b.ramp))
     if (
       !within(q, limits, -0.36) ||
       Math.abs(q.y - p.y) > 0.18 ||
       (ramp && p.y === 0 && q.y > 0 && axis === 'x') ||
-      structures.some((o) => o.y + o.h > q.y + 0.21 && o.y < q.y + 1.97 && within(q, o, 0.33))
+      structures.some((o) => {
+        const part = 'kind' in o ? o.kind : ''
+        if (part === 'slab' && ramp) return false
+        const clearance = part === 'sill' || part === 'rail' ? 0 : lift
+        return (
+          o.y + o.h > q.y + 0.19 + clearance &&
+          o.y < q.y + 2.04 + lift &&
+          within(q, o, part === 'slab' ? 0 : 0.33)
+        )
+      })
     ) {
       q[axis] = p[axis]
       q.y = p.y
@@ -126,6 +139,7 @@ export function obstructed(a: Vec, b: Vec, minTop = -Infinity) {
   for (const o of blocks) if (o.y + o.h >= minTop) t = Math.min(t, crossing(a, b, o))
   return t
 }
-export const eye = (p: Vec) => position(p.x, p.y + 1.49, p.z)
+export const eye = (p: Vec & { lift?: number; duck?: number }) =>
+  position(p.x, p.y + (p.lift || 0) + 1.49 - (p.duck || 0) * 0.66, p.z)
 export const along = (a: Vec, b: Vec, t: number) =>
   position(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)

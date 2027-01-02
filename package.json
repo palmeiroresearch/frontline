@@ -24,7 +24,8 @@
     "test:admin": "node test/admin.mjs",
     "test:island": "node test/island.mjs",
     "build:stadium": "node scripts/stadium.mjs",
-    "test:stadium": "tsx test/stadium.mjs"
+    "test:stadium": "tsx test/stadium.mjs",
+    "test:eight": "tsx test/eight.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "^6.0.2",

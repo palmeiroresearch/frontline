@@ -1,3 +1,4 @@
+import { eye } from '../game/sector'
 import { commands, control, type Frame } from '../game/practice'
 import { clamp } from '../core/math'
 import { get, icon, coarse } from './options'
@@ -21,7 +22,8 @@ export class Input {
   ) {
     const canvas = get('world')
     const run = (k: string) => {
-      if (commands.includes(k) && !this.state.actions.includes(k)) this.state.actions.push(k)
+      if (this.state.actions.length < 6 && commands.includes(k) && !this.state.actions.includes(k))
+        this.state.actions.push(k)
     }
     const zoom = (v: number) => (view.zoom = clamp(view.zoom + v, 3.2, 21))
     const board = get('touch')
@@ -32,12 +34,25 @@ export class Input {
       icon('KeyQ', 'Cambiar arma'),
       icon('KeyH', 'Botiquín'),
       icon('KeyX', 'Humo'),
+      icon('KeyG', 'Fragmentación'),
+      icon('KeyF', 'Flash'),
+      icon('KeyC', 'Agacharse'),
+      icon('Space', 'Saltar'),
       icon('KeyE', 'Abrir caja'),
       icon('less', 'Alejar'),
       icon('more', 'Acercar'),
     )
     if (coarse) document.body.classList.add('touch')
     get('launch').onclick = () => run('Enter')
+    for (const id of ['supports', 'respawn']) {
+      get(id).onclick = (e) => {
+        const code = (e.target as HTMLElement).closest('button')?.dataset.code
+        if (code) run(code)
+      }
+    }
+    get('rank').onclick = () => {
+      get('standings').hidden = !get('standings').hidden
+    }
     get('again').onclick = () => run('Enter')
     const clear = () => {
       this.ids.clear()
@@ -64,7 +79,9 @@ export class Input {
         return
       }
       if (k === 'Equal' || k === 'Minus') zoom(k === 'Equal' ? -1 : 1)
-      if (k === 'Enter') e.preventDefault()
+      if (['Enter', 'Space', 'Tab'].includes(k)) e.preventDefault()
+      if (k === 'KeyP') get('monitor').click()
+      if (k === 'Tab' && !get('rank').hidden) get('rank').click()
       this.keys.add(k)
       run(k)
     })
@@ -189,7 +206,7 @@ export class Input {
     this.cursor.y = clamp(this.cursor.y, 4, innerHeight - 4)
     let { x: mx, y: my } = this.cursor
     if (coarse && this.drag) {
-      const p = this.view.project({ ...f.player, y: f.player.y + 1.49 })
+      const p = this.view.project(eye(f.player))
       mx += p.x - innerWidth * 0.5
       my += p.y - innerHeight * 0.57
     }

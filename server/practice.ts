@@ -1,8 +1,8 @@
 import { type WebSocket } from 'ws'
-import { Practice, control, validControl } from '../src/game/practice'
+import { type BattleOptions, Practice, control, validControl } from '../src/game/practice'
 // Cada conexión de entrenamiento es independiente de la sala y del historial.
 export class Session {
-  private game = new Practice()
+  private game: Practice
   private input = control()
   private next = 0
   private last = -Infinity
@@ -11,7 +11,10 @@ export class Session {
   constructor(
     private socket: WebSocket,
     private hz: number,
-  ) {}
+    options?: BattleOptions,
+  ) {
+    this.game = new Practice(options)
+  }
   read(v: { seq: number; input: unknown }, now: number) {
     if (!Number.isSafeInteger(v.seq) || v.seq <= this.seq || !validControl(v.input)) return false
     this.seq = v.seq
@@ -23,6 +26,7 @@ export class Session {
       z,
       yaw,
       pitch,
+      range: v.input.range ?? 8,
       fire,
       ads,
       run,

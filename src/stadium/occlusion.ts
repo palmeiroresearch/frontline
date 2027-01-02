@@ -1,14 +1,15 @@
 import * as T from 'three'
 import { type Vec, obstructed } from '../game/sector'
+import { dockWorld } from '../game/arena'
 import { side, forward } from './camera'
 
 // La cámara es ortográfica. Todos los rayos de la pantalla son paralelos.
 // Examinar el pecho evita activar la ayuda cuando solo se tapan las botas.
-export function coversChest(p: Vec, slope: number) {
+export function coversChest(p: Vec, slope: number, harbor = false) {
   const a = { x: p.x, y: p.y + 1.28, z: p.z }
   const reach = 18 * Math.sqrt(1 - slope * slope)
   const b = { x: a.x + side * reach, y: a.y + 18 * slope, z: a.z + forward * reach }
-  return obstructed(a, b, p.y + 2.4) <= 1
+  return (harbor ? dockWorld.ray(a, b, p.y + 2.18).t : obstructed(a, b, p.y + 2.4)) <= 1
 }
 
 // Solo los sólidos del escenario reciben esta variante del material.
@@ -90,9 +91,9 @@ export class Occlusion {
     }
   }
   moving = false
-  update(mode: number, p: Vec, clock: number, slope: number, interior: boolean) {
+  update(mode: number, p: Vec, clock: number, slope: number, interior: boolean, harbor = false) {
     this.aperture(mode === 2)
-    const blocked = mode !== 0 && !interior && coversChest(p, slope)
+    const blocked = mode !== 0 && !interior && coversChest(p, slope, harbor)
     this.ghost = mode === 1 && blocked
     const target = mode === 2 && blocked ? 2.04 : 0
     const dt = clock - this.previous

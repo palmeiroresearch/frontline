@@ -9,6 +9,13 @@ const a = new T.Vector3(),
   b = new T.Vector3(),
   ray = new T.Vector3(),
   spin = new T.Object3D()
+const dust = {
+  cemento: new T.Color('#d1cabe'),
+  hierba: new T.Color('#9fa754'),
+  madera: new T.Color('#dc9f58'),
+  metal: new T.Color('#ffe26f'),
+  arena: new T.Color('#f8d190'),
+}
 const amber = new T.Color('#ffb23a'),
   hot = new T.Color('#fff7bf'),
   red = new T.Color('#ff5927'),
@@ -49,6 +56,12 @@ export class Fire {
   )
   private flashes: T.Sprite[] = []
   private events: Round[] = []
+  private marks = new T.InstancedMesh(
+    new T.DodecahedronGeometry(0.5),
+    new T.MeshBasicMaterial({ color: '#362d28' }),
+    72,
+  )
+  private index = 0
   private last = -1
   private total = 0
   get active() {
@@ -58,8 +71,10 @@ export class Fire {
     const tex = flare()
     this.parts.frustumCulled = false
     this.parts.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    parent.add(this.parts)
-    for (let i = 0; i < 4; i++) {
+    this.marks.frustumCulled = false
+    this.marks.count = 0
+    parent.add(this.parts, this.marks)
+    for (let i = 0; i < 24; i++) {
       const flash = new T.Sprite(
         new T.SpriteMaterial({
           map: tex,
@@ -87,12 +102,24 @@ export class Fire {
     this.piece(tint)
   }
   update(f: Frame, people: Operator[]) {
-    if (this.last > f.clock) this.events = []
+    if (this.last > f.clock) {
+      this.events = []
+      this.marks.count = this.index = 0
+    }
     this.total = 0
     for (const flash of this.flashes) flash.visible = false
     for (const shot of f.shots) {
       const body = people[shot.id]
-      if (this.last >= shot.time || !body.visible) continue
+      if (this.last >= shot.time || shot.time > f.clock || !body.visible) continue
+      if (shot.impact && !shot.hit && quality.particles) {
+        const end = shot.to
+        spin.position.set(end.x, end.y, end.z)
+        spin.scale.setScalar(shot.surface === 'metal' ? 0.087 : 0.133)
+        spin.updateMatrix()
+        this.marks.setMatrixAt(this.index++ % 72, spin.matrix)
+        this.marks.count = Math.min(72, this.index)
+        this.marks.instanceMatrix.needsUpdate = true
+      }
       const tip = body.gunPoint(shot.gun ? 1.53 : 0.74)
       const port = body.gunPoint(0.52)
       const at = Math.max(shot.time, f.clock - 0.016)
@@ -137,7 +164,20 @@ export class Fire {
           )
           b.set(end.x, end.y - 8 * age * age, end.z).addScaledVector(a, age + 0.007)
           a.multiplyScalar(-0.026).add(b)
-          this.streak(a, b, 0.041 * (1 - age / life), shot.hit && n % 2 ? red : n % 3 ? amber : hot)
+          this.streak(
+            a,
+            b,
+            0.041 * (1 - age / life),
+            shot.hit
+              ? n % 2
+                ? red
+                : hot
+              : shot.surface === 'metal' && n % 3
+                ? n % 2
+                  ? amber
+                  : hot
+                : dust[shot.surface],
+          )
         }
       }
       if (strength > 1 && age < 0.54) {

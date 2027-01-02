@@ -1,5 +1,8 @@
 import { canSupply, type Frame } from '../game/practice'
 import { recoil, reloadPhase } from './motion'
+import { tactical } from './tactical'
+import { offices, rise } from '../game/rooms'
+import { within } from '../game/sector'
 import { height } from '../game/sector'
 import { plateFill } from '../game/armor'
 import { guns } from '../game/rules'
@@ -47,7 +50,13 @@ function feedback(f: Frame, ads: boolean) {
 export function hud(f: Frame, ads: boolean) {
   feedback(f, ads)
   const p = f.player,
-    ready = canSupply(p) && !f.opened
+    ready = !f.tactical && canSupply(p) && !f.opened
+  const d = f.tactical,
+    inside = !d && offices.some((o) => within(p, o))
+  if (d) tactical(f, d)
+  get('blinded').style.opacity = String(
+    !p.hp || f.mode === 'won' || f.mode === 'lost' ? 0 : Math.min(0.97, f.blind * 1.72),
+  )
   const signature = [
     f.player.hp,
     f.armor,
@@ -58,6 +67,12 @@ export function hud(f: Frame, ads: boolean) {
     f.mode,
     f.kills,
     f.med,
+    f.frag,
+    f.flash,
+    p.duck,
+    inside,
+    d?.message,
+    !!d?.safe,
     f.smoke,
     f.player.y,
     Math.sign(f.player.z),
@@ -69,35 +84,59 @@ export function hud(f: Frame, ads: boolean) {
   if (last === signature && f.clock - f.hurt > 0.55) return
   last = f.clock - f.hurt > 0.55 ? signature : ''
   const end = f.mode === 'lost' || f.mode === 'won'
+  get('switch').hidden = f.mode === 'live'
+  get('KeyC').classList.toggle('pressed', p.duck > 0.4)
+  for (const [i, id] of ['KeyG', 'KeyF', 'KeyX', 'KeyH'].entries())
+    get(id).dataset.count = String([f.frag, f.flash, f.smoke, f.med][i])
   get('result').toggleAttribute('hidden', !end)
   if (end) {
-    write('ending', f.mode === 'lost' ? 'Operador caído' : 'Sector despejado')
-    write('time', f.kills + ' de 3 bajas  ·  ' + f.elapsed.toFixed(1) + ' s')
+    write(
+      'ending',
+      d
+        ? ['Empate', 'Victoria de Marea', 'Victoria de Ascua'][d.winner]
+        : f.mode === 'lost'
+          ? 'Operador caído'
+          : 'Sector despejado',
+    )
+    write(
+      'time',
+      d
+        ? d.scores[1] + '   —   ' + d.scores[2] + '     /     ' + f.kills + ' bajas'
+        : f.kills + ' de 3 bajas  ·  ' + f.elapsed.toFixed(1) + ' s',
+    )
   }
   get('launch').toggleAttribute('hidden', f.mode !== 'free')
   get('score').toggleAttribute('hidden', f.mode !== 'live')
-  write('score', 'ELIMINA A LOS GUARDIAS   ·   ' + f.kills + ' / 3')
+  if (!d) write('score', 'ELIMINA A LOS GUARDIAS   ·   ' + f.kills + ' / 3')
   write(
     'floor',
-    p.y >= height
-      ? 'TERRAZA  +4,4 M'
-      : p.y > 0
-        ? 'ESCALERA'
-        : p.z <= 0 && p.z >= -9 && Math.abs(p.x) < 3.3
-          ? 'TÚNEL'
-          : p.z < 0
-            ? 'CAMPO'
-            : 'ISLA BRUMA',
+    d
+      ? 'DOMINACIÓN'
+      : inside
+        ? p.y >= rise - 0.001
+          ? 'OFICINAS   /   02'
+          : p.y > 0.02
+            ? 'ESCALERA'
+            : 'OFICINAS   /   01'
+        : p.y >= height
+          ? 'TERRAZA  +4,4 M'
+          : p.y > 0
+            ? 'ESCALERA'
+            : p.z <= 0 && p.z >= -9 && Math.abs(p.x) < 3.3
+              ? 'TÚNEL'
+              : p.z < 0
+                ? 'CAMPO'
+                : 'ISLA BRUMA',
   )
   write('hp', '+ ' + Math.ceil(p.hp))
-  write('bag', 'BOT. ×' + f.med + '   HUMO ×' + f.smoke)
+  write('bag', 'BOT. ×' + f.med + '   HUMO ×' + f.smoke + '   G ×' + f.frag + '   F ×' + f.flash)
   get('bar').style.width = p.hp + '%'
   Array.from(get('armor').children).forEach((e, k) => {
     const amount = plateFill(f.armor, k) * 100
     ;(e as HTMLElement).style.background =
       'linear-gradient(90deg,#57baff ' + amount + '%,#364149 ' + amount + '%)'
   })
-  get('hint').style.opacity = f.clock > 12 ? '0' : '.95'
+  get('hint').style.opacity = d || f.clock > 12 ? '0' : '.95'
   get('ammo').classList.toggle('low', f.gun.ammo <= guns[f.gun.id].mag * 0.2)
   write('gun', guns[f.gun.id].name.toUpperCase())
   const ammo = f.gun.reload ? 'RECARGANDO' : '<b>' + f.gun.ammo + '</b> / ' + f.gun.stock
@@ -110,7 +149,11 @@ export function hud(f: Frame, ads: boolean) {
       : '[E]  Abrir suministros'
     : f.clock - f.healed < 1.2
       ? 'Botiquín aplicado'
-      : ''
+      : d && p.hp && f.mode === 'live'
+        ? d.safe
+          ? 'Protección de despliegue'
+          : d.message
+        : ''
   get('prompt').toggleAttribute('hidden', !line)
   write('prompt', line)
 }
