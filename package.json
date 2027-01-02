@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && vite build --mode lite && node scripts/package.mjs",
+    "build": "tsc --noEmit && vite build && vite build --mode lite && node scripts/package.mjs && node scripts/stadium.mjs",
     "preview": "vite preview",
     "test": "tsx --test test/*.test.ts",
     "bench": "tsx test/benchmark.ts",
@@ -22,7 +22,9 @@
     "test:redeploy": "node test/redeploy.mjs",
     "bench:domination": "tsx test/balance.ts",
     "test:admin": "node test/admin.mjs",
-    "test:island": "node test/island.mjs"
+    "test:island": "node test/island.mjs",
+    "build:stadium": "node scripts/stadium.mjs",
+    "test:stadium": "tsx test/stadium.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "^6.0.2",
@@ -30,10 +32,12 @@
     "@fontsource/barlow-condensed": "^6.0.2",
     "@fontsource/ibm-plex-mono": "^6.0.2",
     "lucide": "^1.98.0",
+    "three": "^0.180.0",
     "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "@types/three": "^0.180.0",
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",

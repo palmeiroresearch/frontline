@@ -1,3 +1,4 @@
+import { Session } from './practice'
 import { validKit } from '../src/game/support'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
@@ -13,6 +14,7 @@ export function createGame(config: Config, root: string, password = '') {
   const room = new Room(config, ledger)
   const allowed = new Map<string, string>([
     ['/', 'text/html; charset=utf-8'],
+    ['/3d', 'text/html; charset=utf-8'],
     ['/frontline.bin', 'application/octet-stream'],
     ['/sw.js', 'text/javascript'],
     ['/frontline.webmanifest', 'application/manifest+json'],
@@ -40,7 +42,9 @@ export function createGame(config: Config, root: string, password = '') {
     let body = files.get(path)
     if (!body) {
       try {
-        body = readFileSync(join(root, path === '/' ? 'index.html' : path.slice(1)))
+        body = readFileSync(
+          join(root, path === '/' ? 'index.html' : path === '/3d' ? '3d.html' : path.slice(1)),
+        )
         files.set(path, body)
       } catch {
         res.writeHead(503).end('Falta compilar el cliente.')
@@ -70,7 +74,9 @@ export function createGame(config: Config, root: string, password = '') {
     }
     wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req))
   })
+  const drills = new Set<Session>()
   wss.on('connection', (ws) => {
+    let drill: Session | undefined
     let joined = false,
       credit = 70,
       last = performance.now(),
@@ -104,6 +110,15 @@ export function createGame(config: Config, root: string, password = '') {
       if (!v || typeof v !== 'object' || Array.isArray(v)) return reject('Mensaje no válido.')
       if (!joined) {
         if (v.version !== protocol) return reject('Actualiza el juego para entrar.')
+        if (v.type === 'training') {
+          if (password && v.password !== password) return reject('Clave de sala incorrecta.')
+          if (drills.size >= config.capacity) return reject('Entrenamiento completo.')
+          drill = new Session(ws, config.snapshotHz)
+          drills.add(drill)
+          joined = true
+          clearTimeout(timeout)
+          return
+        }
         if (
           v.type !== 'join' ||
           typeof v.name !== 'string' ||
@@ -133,12 +148,15 @@ export function createGame(config: Config, root: string, password = '') {
       } else if (v.type === 'leave') {
         room.detach(ws, now, true)
         ws.close(1000)
+      } else if (drill) {
+        if (!drill.read(v, now) && ++violations >= 5) reject('Entrada de práctica no válida.')
       } else if (!room.input(ws, v, now) && ++violations >= 5) reject('Entradas no válidas o repetidas.')
     })
     ws.on('error', () => ws.terminate())
     ws.on('close', () => {
       clearTimeout(timeout)
       clearInterval(heartbeat)
+      if (drill) drills.delete(drill)
       room.detach(ws, performance.now())
     })
   })
@@ -149,6 +167,7 @@ export function createGame(config: Config, root: string, password = '') {
     due = Math.max(due, now - 100)
     while (due <= now) {
       room.step(now)
+      for (const drill of drills) drill.step(now)
       due += 1000 / 60
     }
   }, 8)

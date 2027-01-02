@@ -16,6 +16,7 @@ await build({
 })
 for (const filename of [
   'index.html',
+  '3d.html',
   'frontline.bin',
   'sw.js',
   'frontline.webmanifest',

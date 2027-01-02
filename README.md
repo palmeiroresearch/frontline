@@ -12,6 +12,27 @@ Al abrir el juego, la pantalla de carga muestra el porcentaje y los MB recibidos
 
 **Desplegar** inicia una partida local del modo seleccionado. **Servidor** permite conectarse a una sala privada que esté en marcha. La edición ligera conserva la jugabilidad y sustituye la portada por un mapa generado en el navegador. Usa menos datos al omitir la música y varias grabaciones. Para instalar la PWA elige la versión completa. Cada dominio mantiene su propia caché y su propio almacenamiento local.
 
+### [Prototipo 2.5D · Estadio 09](https://frontline.palmeiromed.com/3d)
+
+El acceso sureste de Isla Bruma es una zona de entrenamiento individual en Three.js y WebGL 2. La ruta `/3d` tiene su propia descarga. La portada, la PWA y las partidas de 7.11 siguen funcionando por separado.
+
+![Acceso al estadio en el prototipo de entrenamiento](docs/estadio-3d.jpg)
+
+Explora la entrada, la terraza y el césped. **Iniciar ejercicio** o el primer disparo activa a tres guardias. Puedes tomar suministros de la caja junto a las barreras, cruzar el túnel o subir por las escaleras y volver a bajar por el otro lado. La terraza bloquea disparos y el techo se oculta al entrar. El vehículo sirve de cobertura. Este primer prototipo se limita al sector del estadio y no incluye todavía los modos completos ni partidas compartidas.
+
+| Acción | Escritorio |
+| --- | --- |
+| Moverse y correr | WASD y Mayús |
+| Disparar y afinar la mira | Botones izquierdo y derecho |
+| Cambiar arma, recargar y abrir la caja | Q, R y E |
+| Lanzar humo y curarse | X y H |
+| Acercar y alejar | Rueda o teclas + y − |
+| Ajustar calidad | Esc o botón de ajustes |
+
+En pantalla táctil, arrastra a la izquierda para moverte y a la derecha para apuntar. Mantén el gatillo para disparar. **Calidad gráfica** permite ajustar doce parámetros y guardar la selección en el dispositivo. Aplicar cambios reinicia el ejercicio. Los teléfonos arrancan en Bajo o Mínimo.
+
+Con `npm run dev` abre `/3d.html`. El comando `npm run build:stadium` genera el cliente web y el archivo independiente `portable/3d.html` para abrir sin red. La compilación normal incluye este paso. Para probar el servidor, genera también el paquete con `npm run server:build` y ejecuta `npm run test:stadium`. Consulta la [guía de práctica remota](docs/servidor.md).
+
 ### Frente táctico · Dominación
 
 En **Equipamiento** eliges una de cuatro armas principales y cuatro de cinco rachas. La pistola Víbora se mantiene como secundaria. Desmarca una racha antes de sustituirla. La selección se guarda en este navegador. En **Servidor** puedes editarla antes de entrar.

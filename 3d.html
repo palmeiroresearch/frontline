@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <title>Frontline · Estadio 09</title>
+    <meta name="theme-color" content="#101a1e" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="hud">
+      <header>
+        <div id="zone">
+          <i></i>
+          <div><strong>ESTADIO 09</strong><small id="floor">ISLA BRUMA</small></div>
+        </div>
+        <div id="nav"></div>
+      </header>
+      <button id="launch" class="cta">Iniciar ejercicio</button>
+      <div id="score" hidden></div>
+      <div id="sight"></div>
+      <div id="prompt" hidden></div>
+      <div id="vitals">
+        <div><b id="hp">+ 100</b><span id="bag"></span></div>
+        <div class="hp"><i id="bar"></i></div>
+        <div id="armor"><i></i><i></i><i></i></div>
+      </div>
+      <div id="ammo"><small id="gun">FÉNIX M4</small><span id="stock"></span></div>
+      <div id="hint">
+        <kbd>WASD</kbd> Moverse &nbsp; <kbd>R</kbd> Recargar &nbsp; <kbd>Q</kbd> Arma &nbsp;
+        <kbd>X</kbd> Humo &nbsp; <kbd>H</kbd> Curar
+      </div>
+      <div id="touch">
+        <div id="stick"><div id="thumb"></div></div>
+      </div>
+      <div id="wound"></div>
+      <div id="result" hidden>
+        <small>ESTADIO 09 &nbsp; / &nbsp; ENTRENAMIENTO</small>
+        <h1 id="ending"></h1>
+        <p id="time"></p>
+        <button id="again" class="cta">Volver a entrenar</button>
+      </div>
+    </div>
+    <div id="loading">
+      <i></i>
+      <h1>FRONTLINE</h1>
+      <span id="status">PREPARANDO ESTADIO 09</span>
+    </div>
+    <dialog id="panel"></dialog>
+    <script type="module" src="/src/stadium/main.ts"></script>
+  </body>
+</html>
